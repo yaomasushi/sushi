@@ -63,6 +63,9 @@ export async function saveServicesAction(_: Result, form: FormData): Promise<Res
   const maxDaysAhead = num("maxDaysAhead", 0, 30);
   const maxRaw = String(form.get("maxOrdersPerSlot") ?? "").trim();
   const maxOrdersPerSlot = maxRaw ? num("maxOrdersPerSlot", 1, 500) : null;
+  const maxDelRaw = String(form.get("maxDeliveriesPerSlot") ?? "").trim();
+  const maxDeliveriesPerSlot = maxDelRaw ? num("maxDeliveriesPerSlot", 1, 500) : null;
+  if (maxDelRaw && maxDeliveriesPerSlot === null) return { error: "Livraisons max par créneau : nombre invalide." };
   const pickupMinimumCents = parseEuros(String(form.get("pickupMinimum") ?? "0") || "0");
   if (prepMinutes === null || slotMinutes === null || maxDaysAhead === null || (maxRaw && maxOrdersPerSlot === null) || pickupMinimumCents === null) {
     return { error: "Vérifiez les valeurs numériques." };
@@ -73,7 +76,7 @@ export async function saveServicesAction(_: Result, form: FormData): Promise<Res
     dineInEnabled: form.get("dineInEnabled") === "on",
     noAlcoholDelivery: form.get("noAlcoholDelivery") === "on",
     active: form.get("active") === "on",
-    prepMinutes, slotMinutes, maxDaysAhead, maxOrdersPerSlot, pickupMinimumCents,
+    prepMinutes, slotMinutes, maxDaysAhead, maxOrdersPerSlot, maxDeliveriesPerSlot, pickupMinimumCents,
   };
   await db.restaurant.update({ where: { id }, data });
   await logAction(staff, "restaurant.services", "Restaurant", id, id, data);

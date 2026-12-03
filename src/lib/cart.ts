@@ -101,13 +101,17 @@ export interface PricingContext {
 export interface ExtrasRule {
   freePerOrder: number;
   tiers: { fromCents: number; count: number }[];
+  /** Compléments offerts par tranche de montant (ex. 1 par tranche de 10 €). */
+  stepCents?: number;
+  stepCount?: number;
 }
 
 /** Compléments offerts par la règle générale pour ce montant (hors compléments). */
 export function extrasFromRule(rule: ExtrasRule | null | undefined, amountCents: number): number {
   if (!rule) return 0;
   const tier = rule.tiers.filter((t) => amountCents >= t.fromCents).reduce((m, t) => Math.max(m, t.count), 0);
-  return rule.freePerOrder + tier;
+  const steps = rule.stepCents ? Math.floor(amountCents / rule.stepCents) * (rule.stepCount ?? 1) : 0;
+  return rule.freePerOrder + tier + steps;
 }
 
 /** Prochain palier non atteint (pour encourager : « encore 5 € pour 2 compléments offerts »). */

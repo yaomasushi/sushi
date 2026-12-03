@@ -364,7 +364,10 @@ export async function saveExtrasSettingsAction(_: Result, form: FormData): Promi
   const current = await readConfig();
   const parsed = ConfigSchema.safeParse({
     ...current,
-    extras: { askAtCheckout: form.get("askAtCheckout") === "on", freePerOrder: Number(form.get("freePerOrder") || 0), tiers: tiers.sort((a, b) => a.fromCents - b.fromCents) },
+    extras: {
+      askAtCheckout: form.get("askAtCheckout") === "on", freePerOrder: Number(form.get("freePerOrder") || 0), tiers: tiers.sort((a, b) => a.fromCents - b.fromCents),
+      stepCents: Math.max(0, Math.round(Number(String(form.get("stepEuros") ?? "0").replace(",", ".")) * 100) || 0), stepCount: Math.max(1, Number(form.get("stepCount") || 1)),
+    },
   });
   if (!parsed.success) return { error: `Réglage invalide : ${parsed.error.issues[0]?.message}` };
   await db.siteSettings.upsert({ where: { id: 1 }, create: { id: 1, config: parsed.data }, update: { config: parsed.data } });

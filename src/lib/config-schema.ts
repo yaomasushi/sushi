@@ -116,6 +116,9 @@ export const ConfigSchema = z.object({
     freePerOrder: z.number().int().min(0).max(20).default(0),
     /** Compléments offerts à partir d'un montant (hors compléments) : le palier le plus élevé atteint s'ajoute. */
     tiers: z.array(z.object({ fromCents: z.number().int().min(0).max(1_000_000), count: z.number().int().min(1).max(20) })).max(6).default([]),
+    /** Par tranche : `stepCount` compléments offerts par tranche de `stepCents` (ex. 1 sauce par tranche de 10 €). 0 = pas de tranche. */
+    stepCents: z.number().int().min(0).max(1_000_000).default(0),
+    stepCount: z.number().int().min(1).max(20).default(1),
   }).prefault({}),
   customers: z.object({
     /** Comptes clients (historique, adresses) proposés sur le site. */

@@ -86,14 +86,21 @@ function slotTakenWhere(restaurantId: string) {
   };
 }
 
-/** Nombre de commandes par créneau à venir (pour marquer les créneaux complets). */
-export async function slotCounts(restaurantId: string, from: Date): Promise<Map<string, number>> {
+/** Nombre de commandes par créneau à venir (pour marquer les créneaux complets) ; livraisons seules si `mode`. */
+export async function slotCounts(restaurantId: string, from: Date, mode?: "DELIVERY"): Promise<Map<string, number>> {
   const rows = await db.order.groupBy({
     by: ["slotStart"],
-    where: { ...slotTakenWhere(restaurantId), slotStart: { gte: from } },
+    where: { ...slotTakenWhere(restaurantId), slotStart: { gte: from }, ...(mode ? { mode } : {}) },
     _count: { _all: true },
   });
   return new Map(rows.map((r) => [r.slotStart.toISOString(), r._count._all]));
+}
+
+/** Limite de livraisons par créneau : marque « complet » les créneaux qui l'atteignent. */
+export function markDeliveryCap<D extends { slots: { start: Date; full: boolean }[] }>(days: D[], cap: number | null | undefined, delivered: Map<string, number> | null): D[] {
+  if (!cap || !delivered) return days;
+  for (const d of days) for (const s of d.slots) if ((delivered.get(s.start.toISOString()) ?? 0) >= cap) s.full = true;
+  return days;
 }
 
 export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: string | null; now?: Date; locale?: string }): Promise<PlaceResult> {
@@ -122,10 +129,10 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
 
   // Créneau : doit faire partie des créneaux proposés et ne pas être complet.
   const taken = await slotCounts(restaurant.id, now);
-  const days = computeSlots({
+  const days = markDeliveryCap(computeSlots({
     now, settings: restaurant, hours: restaurant.openingHours, closures: restaurant.closures,
     extraMinutes: zone?.etaMinutes ?? 0, taken,
-  });
+  }), input.mode === "DELIVERY" ? restaurant.maxDeliveriesPerSlot : null, input.mode === "DELIVERY" && restaurant.maxDeliveriesPerSlot ? await slotCounts(restaurant.id, now, "DELIVERY") : null);
   const slot = findAvailableSlot(days, new Date(input.slotStart).toISOString());
   if (!slot) return fail("Ce créneau n'est plus disponible, merci d'en choisir un autre.", "SLOT_UNAVAILABLE");
 
@@ -206,6 +213,10 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
     if (restaurant.maxOrdersPerSlot !== null) {
       const count = await tx.order.count({ where: { ...slotTakenWhere(restaurant.id), slotStart: slot.start } });
       if (count >= restaurant.maxOrdersPerSlot) return null;
+    }
+    if (input.mode === "DELIVERY" && restaurant.maxDeliveriesPerSlot !== null) {
+      const count = await tx.order.count({ where: { ...slotTakenWhere(restaurant.id), slotStart: slot.start, mode: "DELIVERY" } });
+      if (count >= restaurant.maxDeliveriesPerSlot) return null;
     }
     const number = await nextCounter(tx, `order:${restaurant.id}`);
     const dailyNumber = await nextCounter(tx, `daily:${restaurant.id}:${localDate(now, restaurant.timezone)}`);

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { json } from "@/lib/http";
-import { slotCounts } from "@/lib/orders/place";
+import { markDeliveryCap, slotCounts } from "@/lib/orders/place";
 import { computeSlots, isPaused } from "@/lib/slots";
 import { getI18n } from "@/i18n/server";
 import { localDate, relativeDay } from "@/lib/time";
@@ -22,10 +22,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const zone = mode === "DELIVERY" ? r.zones.find((z) => z.id === zoneId) : null;
   if (mode === "DELIVERY" && !zone) return json({ paused: false, days: [], needZone: true });
 
-  const days = computeSlots({
+  const days = markDeliveryCap(computeSlots({
     now, settings: r, hours: r.openingHours, closures: r.closures,
     extraMinutes: zone?.etaMinutes ?? 0, taken: await slotCounts(r.id, now),
-  });
+  }), mode === "DELIVERY" ? r.maxDeliveriesPerSlot : null, mode === "DELIVERY" && r.maxDeliveriesPerSlot ? await slotCounts(r.id, now, "DELIVERY") : null);
   const today = localDate(now, r.timezone);
   const { t, locale } = await getI18n();
   const labels = { locale, today: t("time.today"), tomorrow: t("time.tomorrow") };

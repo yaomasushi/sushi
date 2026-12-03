@@ -166,6 +166,8 @@ model Restaurant {
   prepMinutes      Int  @default(20) // délai de préparation minimum
   slotMinutes      Int  @default(15) // intervalle entre deux créneaux
   maxOrdersPerSlot Int? // vide = illimité
+  /// Livraisons max par créneau (vide = illimité ; s'ajoute à la limite générale).
+  maxDeliveriesPerSlot Int?
   maxDaysAhead     Int  @default(6) // commande à l'avance (jours)
 
   /// « Fermer les commandes maintenant » : actif jusqu'à cette date.

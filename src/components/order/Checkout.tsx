@@ -286,6 +286,7 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
                   )}
                 </div>
               </div>
+              {restaurant.phones[0] && <p className="text-sm text-neutral-600">{t("checkout.cityMissing", { phone: restaurant.phones[0] })}</p>}
               {cpOk && address.city && !zone && (
                 <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">
                   {t("checkout.notDelivered", { city: address.city })} <Link href="/livraison" className="underline">{t("checkout.seeTowns")}</Link> {t("checkout.orPickup")}

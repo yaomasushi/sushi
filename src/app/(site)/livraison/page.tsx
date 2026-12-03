@@ -61,7 +61,7 @@ export default async function DeliveryPage() {
             </div>
           </section>
         ))}
-        <p className="mt-12 text-muted">{t("delivery.notListed")}</p>
+        <p className="mt-12 text-muted">{t("delivery.notListed", { phone: restaurants[0]?.phones[0] ? ` (${restaurants[0].phones[0]})` : "" })}</p>
       </div>
       <CtaBand title={t("home.ctaTitle")} text={t("home.ctaText")} href="/commander" label={t("home.orderOnline")} />
     </>

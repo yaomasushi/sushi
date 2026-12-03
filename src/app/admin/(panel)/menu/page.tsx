@@ -86,6 +86,10 @@ async function ExtrasSettings() {
       </p>
       <ActionForm action={saveExtrasSettingsAction} className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="askAtCheckout" defaultChecked={extras.askAtCheckout} className="h-5 w-5" />Obliger le client à choisir ses compléments (ou « aucun complément ») avant de commander</label>
+        <div><label className="label" htmlFor="stc">Offerts par tranche de montant</label>
+          <span className="flex items-center gap-2"><input id="stc" name="stepCount" type="number" min={1} max={20} defaultValue={extras.stepCount} className="input w-20" /> par tranche de
+            <input name="stepEuros" defaultValue={extras.stepCents ? (extras.stepCents / 100).toString().replace(".", ",") : ""} placeholder="10" className="input w-24" aria-label="Montant de la tranche (€)" /> €</span>
+          <p className="mt-1 text-xs text-neutral-600">Ex. 1 par tranche de 10 € : 1 sauce offerte à 10 €, 2 à 20 €, 3 à 30 €… (vide = pas de tranche).</p></div>
         <div><label className="label" htmlFor="fpo">Compléments offerts sur toute commande</label><input id="fpo" name="freePerOrder" type="number" min={0} max={20} defaultValue={extras.freePerOrder} className="input" /></div>
         <div>
           <label className="label" htmlFor="tiers">Offerts selon le montant (un palier par ligne : « montant = nombre »)</label>
