@@ -20,3 +20,6 @@ deploy/.env
 scripts/formation/shots/
 scripts/formation/img/
 scripts/formation/*.html
+
+.vercel
+.env*
