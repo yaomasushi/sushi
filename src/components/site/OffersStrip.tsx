@@ -44,8 +44,8 @@ export function OffersStrip({ offers, onPick, href, title = "Offres du moment", 
                 )}
                 {o.preorderDiscountCents > 0 && o.items.length > 0 && (
                   <span className="mt-2 block rounded-xl bg-green-50 px-3 py-2 text-sm font-bold text-green-900">
-                    Précommande : −{eur(o.preorderDiscountCents)}, soit {eur(Math.max(0, total - o.preorderDiscountCents))}
-                    <span className="block text-xs font-normal">Pour toute commande passée au plus tard la veille du créneau choisi (remise appliquée à la validation).</span>
+                    Précommande : −{eur(o.preorderDiscountCents)}
+                    <span className="block font-normal">{eur(Math.max(0, total - o.preorderDiscountCents))} en précommande uniquement</span>
                   </span>
                 )}
                 <span className="mt-1 block text-sm font-semibold text-brand-700">{o.when}{o.today && o.when !== "Tous les jours" ? " — aujourd'hui !" : ""}</span>
