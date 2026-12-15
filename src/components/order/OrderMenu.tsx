@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BadgeDef } from "@/lib/config-schema";
 import { BadgeChip } from "../site/BadgeChip";
+import { OfferDetails } from "../site/OfferDetails";
 import { OffersStrip } from "../site/OffersStrip";
 import type { CurrentOffer } from "@/lib/menu";
 import { useI18n } from "@/i18n/client";
@@ -108,7 +109,7 @@ export function OrderMenu({
   };
 
   const card = (p: ClientProduct) => (
-    <li key={p.id} className={`card flex overflow-hidden ${p.outOfStock ? "opacity-55 grayscale" : ""}`}>
+    <li key={p.id} className={`card flex flex-wrap overflow-hidden ${p.outOfStock ? "opacity-55 grayscale" : ""}`}>
       <button type="button" onClick={() => !p.outOfStock && (p.id.startsWith("offer_") ? quickAdd(p) : setOpen(p))} disabled={p.outOfStock}
         className="flex min-w-0 flex-1 gap-3 p-3 text-start disabled:cursor-not-allowed" aria-label={`${p.name}, ${money(p.fromPriceCents)}${p.outOfStock ? `, ${t("menu.outOfStock")}` : ""}`}>
         {p.image ? (
@@ -125,10 +126,7 @@ export function OrderMenu({
           {(!p.availableLunch || !p.availableDinner) && (
             <span className="mt-1 text-xs font-semibold text-brand-700">{p.availableLunch ? t("menu.lunchOnly") : t("menu.dinnerOnly")}</span>
           )}
-          {p.shortDescription && (p.id.startsWith("offer_")
-            // Offre : composition complète, un élément par ligne.
-            ? <span className="mt-1.5 block text-sm text-muted">{p.shortDescription.split(/\n|,\s*/).map((l) => l.trim()).filter(Boolean).map((l) => <span key={l} className="block">· {l}</span>)}</span>
-            : <span className="mt-1 line-clamp-2 text-sm text-muted">{p.shortDescription.replace(/\n/g, ", ")}</span>)}
+          {p.shortDescription && !p.id.startsWith("offer_") && <span className="mt-1 line-clamp-2 text-sm text-muted">{p.shortDescription.replace(/\n/g, ", ")}</span>}
           <span className="mt-auto pt-1 font-semibold">
             {p.outOfStock ? <span className="text-red-700">{t("menu.outOfStock")}</span> : p.variants.length > 1 ? t("menu.from", { price: money(p.fromPriceCents) }) : money(p.fromPriceCents)}
             {!p.outOfStock && p.offer && p.offer.regularPriceCents > p.fromPriceCents && (
@@ -141,6 +139,7 @@ export function OrderMenu({
         <button type="button" onClick={() => quickAdd(p)} className="m-3 ms-0 flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-full bg-brand-500 text-2xl font-bold text-ink hover:bg-brand-400"
           aria-label={p.variants.length || p.optionGroups.length ? t("menu.choose", { name: p.name }) : t("menu.add", { name: p.name })}>+</button>
       )}
+      {p.id.startsWith("offer_") && p.shortDescription && <OfferDetails text={p.shortDescription} className="w-full basis-full px-3 pb-3" />}
     </li>
   );
 

@@ -1,4 +1,5 @@
 import type { CurrentOffer } from "@/lib/menu";
+import { OfferDetails } from "./OfferDetails";
 
 const eur = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
 
@@ -24,17 +25,18 @@ export function OffersStrip({ offers, onPick, href, title = "Offres du moment", 
           const total = o.items.reduce((a, i) => a + i.priceCents, 0);
           const regularTotal = o.items.reduce((a, i) => a + i.regularPriceCents, 0);
           const first = o.bundleId;
+          // Texte de l'offre : lignes « 6 california… » = composition (bouton « Voir le détail »), le reste = présentation.
+          const lines = o.description.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const listed = lines.filter((l) => /^\d+\s/.test(l));
+          const intro = lines.filter((l) => !/^\d+\s/.test(l)).join("\n");
+          const composition = listed.length ? listed.join("\n")
+            : o.items.length > 1 || (o.items[0]?.quantity ?? 1) > 1 ? o.items.map((i) => `${i.quantity} ${i.name}${i.label ? ` (${i.label})` : ""}`).join("\n") : "";
           const body = (
             <>
               {o.image && <img src={o.image.src} srcSet={o.image.srcSet} sizes="(min-width: 640px) 40vw, 90vw" alt="" className="h-44 w-full object-cover" loading="lazy" />}
               <span className="block p-4">
                 {o.badge && <span className="mb-1 inline-block rounded-full bg-brand-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">{o.badge}</span>}
                 <span className="block text-2xl font-bold leading-tight">{o.title}</span>
-                {o.items.length > 0 && (o.items.length > 1 || o.items[0]!.quantity > 1) && (
-                  <span className="mt-2 block text-sm text-muted">
-                    {o.items.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}${i.label ? ` (${i.label})` : ""}`).join(" · ")}
-                  </span>
-                )}
                 {o.items.length > 0 && (
                   <span className="mt-2 flex flex-wrap items-baseline gap-x-3">
                     {regularTotal > total && <s className="text-lg text-muted">{eur(regularTotal)}</s>}
@@ -51,7 +53,8 @@ export function OffersStrip({ offers, onPick, href, title = "Offres du moment", 
                 <span className="mt-1 block text-sm font-semibold text-brand-700">{o.when}{o.today && o.when !== "Tous les jours" ? " — aujourd'hui !" : ""}</span>
                 {!o.today && o.items.length > 0 && <span className="block text-xs text-muted">Prix appliqué aux commandes prévues ce jour-là (choisissez le créneau à la validation).</span>}
                 {o.zones.length > 0 && <span className="block text-sm text-muted">En livraison à {o.zones.join(", ")} uniquement (prix appliqué à la validation).</span>}
-                {o.description && <span className="mt-2 block whitespace-pre-line text-sm text-muted">{o.description}</span>}
+                {intro && <span className="mt-2 block whitespace-pre-line text-sm text-muted">{intro}</span>}
+                {composition && <OfferDetails text={composition} className="mt-3" />}
                 {onPick && first && (
                   <button type="button" onClick={() => onPick(o)} className="mt-3 inline-block rounded-full bg-char px-5 py-2.5 text-sm font-bold text-paper hover:bg-ink">{cta}</button>
                 )}
