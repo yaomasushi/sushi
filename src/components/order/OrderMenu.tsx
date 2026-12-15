@@ -125,7 +125,10 @@ export function OrderMenu({
           {(!p.availableLunch || !p.availableDinner) && (
             <span className="mt-1 text-xs font-semibold text-brand-700">{p.availableLunch ? t("menu.lunchOnly") : t("menu.dinnerOnly")}</span>
           )}
-          {p.shortDescription && <span className="mt-1 line-clamp-2 text-sm text-muted">{p.shortDescription.replace(/\n/g, ", ")}</span>}
+          {p.shortDescription && (p.id.startsWith("offer_")
+            // Offre : composition complète, un élément par ligne.
+            ? <span className="mt-1.5 block text-sm text-muted">{p.shortDescription.split(/\n|,\s*/).map((l) => l.trim()).filter(Boolean).map((l) => <span key={l} className="block">· {l}</span>)}</span>
+            : <span className="mt-1 line-clamp-2 text-sm text-muted">{p.shortDescription.replace(/\n/g, ", ")}</span>)}
           <span className="mt-auto pt-1 font-semibold">
             {p.outOfStock ? <span className="text-red-700">{t("menu.outOfStock")}</span> : p.variants.length > 1 ? t("menu.from", { price: money(p.fromPriceCents) }) : money(p.fromPriceCents)}
             {!p.outOfStock && p.offer && p.offer.regularPriceCents > p.fromPriceCents && (

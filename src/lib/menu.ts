@@ -184,6 +184,17 @@ export async function loadMenu(restaurantId: string, opts: { includeHidden?: boo
 
 const byIdOf = (list: MenuProduct[]) => new Map(list.map((p) => [p.id, p]));
 
+/**
+ * Composition affichée sur la carte, une ligne par élément : les lignes « 6 california… » du texte de l'offre,
+ * sinon le descriptif du produit (offre d'un seul produit), sinon la liste des produits de l'offre.
+ */
+function offerDetails(description: string, parts: { p: { shortDescription: string } }[], content: string[]): string {
+  const lines = description.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^\d+\s/.test(l));
+  if (lines.length) return lines.join("\n");
+  if (parts.length === 1 && parts[0]!.p.shortDescription.trim()) return parts[0]!.p.shortDescription.trim();
+  return content.join("\n");
+}
+
 /** Identifiant du « plateau » d'une offre dans le panier (produit virtuel). */
 export const offerProductId = (offerId: string) => `offer_${offerId}`;
 
@@ -222,7 +233,7 @@ function offerBundles(
     const content = parts.map((x) => `${x.quantity > 1 ? `${x.quantity} × ` : ""}${x.p.name}${x.v ? ` (${x.v.label})` : ""}`);
     const gid = `${offerProductId(o.id)}_g`;
     return [{
-      id: offerProductId(o.id), slug: offerProductId(o.id), name: o.title, shortDescription: content.join(", "), description: o.description,
+      id: offerProductId(o.id), slug: offerProductId(o.id), name: o.title, shortDescription: offerDetails(o.description, parts, content), description: o.description,
       priceCents: total, fromPriceCents: total, vatRate, active, outOfStock: parts.some((x) => x.p.outOfStock || x.v?.outOfStock),
       isAlcohol: parts.some((x) => x.p.isAlcohol), maxQuantity: null,
       availablePickup: true, availableDelivery: true, availableDineIn: true, categoryName: "Offres", isExtra: false,
