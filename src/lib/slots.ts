@@ -87,8 +87,8 @@ export function computeSlots(q: SlotQuery): SlotDay[] {
     for (const r of ranges) {
       const first = minutesOf(r.opens) + settings.prepMinutes;
       const last = minutesOf(r.closes) - step;
-      // Premier créneau aligné sur la grille à partir de l'ouverture.
-      const firstAligned = minutesOf(r.opens) + Math.ceil((first - minutesOf(r.opens)) / step) * step;
+      // Premier créneau aligné sur l'horloge (créneaux d'1 h : 19h00-20h00, pas 19h30-20h30).
+      const firstAligned = Math.ceil(first / step) * step;
       for (let m = firstAligned; m <= last; m += step) {
         const start = zonedTime(date, hhmmOf(m), tz);
         if (start.getTime() < earliest) continue;

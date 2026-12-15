@@ -2,7 +2,7 @@ import "server-only";
 import type { CatalogProduct } from "./cart";
 import { db } from "./db";
 import { imageSources, type ImageFiles } from "./images";
-import { offerAppliesToZone, offerValidAt, offerVisibleAt, offerWhen, toOfferRule, type OfferRule } from "./offer-rules";
+import { isPreorder, offerAppliesToZone, offerValidAt, offerVisibleAt, offerWhen, toOfferRule, type OfferRule } from "./offer-rules";
 
 /**
  * Menu d'un restaurant : catalogue commun + surcharges du restaurant
@@ -42,6 +42,8 @@ export interface CurrentOffer {
   showOnHome: boolean;
   /** Valable en ce moment (sinon annoncée : le prix s'appliquera au créneau prévu). */
   today: boolean;
+  /** Remise si commandée la veille ou avant (précommande), en centimes. */
+  preorderDiscountCents: number;
 }
 
 export interface MenuCategory {
@@ -59,17 +61,19 @@ export interface Menu {
 }
 
 /** Offres annoncées dans ce restaurant, et si elles sont valables à ce moment (jours, période, horaires). */
-async function announcedOffers(restaurantId: string, at: Date): Promise<{ rule: OfferRule; validNow: boolean }[]> {
+async function announcedOffers(restaurantId: string, at: Date): Promise<{ rule: OfferRule; validNow: boolean; preorder: boolean }[]> {
   const r = await db.restaurant.findUnique({ where: { id: restaurantId }, select: { timezone: true } });
+  const tz = r?.timezone ?? "Europe/Paris";
   const all = (await db.offer.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] })).map(toOfferRule);
-  return all.filter((o) => offerVisibleAt(o, at, restaurantId)).map((rule) => ({ rule, validNow: offerValidAt(rule, at, restaurantId, r?.timezone ?? "Europe/Paris") }));
+  const preorder = isPreorder(at, new Date(), tz);
+  return all.filter((o) => offerVisibleAt(o, at, restaurantId)).map((rule) => ({ rule, validNow: offerValidAt(rule, at, restaurantId, tz), preorder }));
 }
 
 /**
  * Menu au moment `at` (par défaut : maintenant). Pour une commande, `at` = début du créneau choisi :
  * l'offre du mardi s'applique à une commande pour mardi, même passée la veille.
  */
-export async function loadMenu(restaurantId: string, opts: { includeHidden?: boolean; at?: Date; zoneId?: string | null; noOffers?: boolean } = {}): Promise<Menu> {
+export async function loadMenu(restaurantId: string, opts: { includeHidden?: boolean; at?: Date; zoneId?: string | null; noOffers?: boolean; withUnlisted?: boolean } = {}): Promise<Menu> {
   // Offres annoncées → plateaux ; « validNow » : le créneau (ou maintenant) tombe pendant l'offre.
   const offers = opts.includeHidden || opts.noOffers ? [] : await announcedOffers(restaurantId, opts.at ?? new Date());
   const imagesForOffers = new Map((await db.image.findMany({ where: { id: { in: offers.flatMap((o) => (o.rule.imageId ? [o.rule.imageId] : [])) } } })).map((i) => [i.id, i.files as ImageFiles]));
@@ -169,7 +173,8 @@ export async function loadMenu(restaurantId: string, opts: { includeHidden?: boo
         productIds: c.products.map((x) => x.productId).filter((id) => visibleIds.has(id)),
       }))
       .filter((c) => opts.includeHidden || c.productIds.length > 0)],
-    products: [...orderable, ...bundles],
+    // withUnlisted : aussi les produits actifs rangés dans aucune catégorie affichée (vendus seulement en offre).
+    products: [...(opts.withUnlisted ? menuProducts : orderable), ...bundles],
   };
 }
 
@@ -185,12 +190,12 @@ export const offerProductId = (offerId: string) => `offer_${offerId}`;
  * créneau tombe pendant l'offre (et dans une de ses zones si elle en a).
  */
 function offerBundles(
-  offers: { rule: OfferRule; validNow: boolean }[],
+  offers: { rule: OfferRule; validNow: boolean; preorder: boolean }[],
   products: Map<string, MenuProduct>,
   images: Map<string, ImageFiles>,
   opts: { at?: Date; zoneId?: string | null },
 ): MenuProduct[] {
-  return offers.flatMap(({ rule: o, validNow }) => {
+  return offers.flatMap(({ rule: o, validNow, preorder }) => {
     const parts = o.items.flatMap((i) => {
       const p = products.get(i.productId);
       if (!p) return [];
@@ -199,7 +204,9 @@ function offerBundles(
       return [{ p, v, quantity: i.quantity, priceCents: i.priceCents }];
     });
     if (!parts.length || parts.length !== o.items.length) return [];
-    const total = parts.reduce((a, x) => a + x.priceCents, 0);
+    // Précommande (créneau d'un jour suivant) : remise de l'offre sur le prix global.
+    const full = parts.reduce((a, x) => a + x.priceCents, 0);
+    const total = opts.at && preorder ? Math.max(0, full - o.preorderDiscountCents) : full;
     // Taux de TVA : celui des produits (le plus représenté en valeur si les taux diffèrent).
     const byRate = new Map<number, number>();
     for (const x of parts) byRate.set(x.p.vatRate, (byRate.get(x.p.vatRate) ?? 0) + x.priceCents);
@@ -235,7 +242,7 @@ export async function currentOffers(restaurantId: string, at = new Date()): Prom
     .map(toOfferRule).filter((o) => offerVisibleAt(o, at, restaurantId));
   if (!offers.length) return [];
   // Prix habituels (menu sans offre) pour afficher « au lieu de ».
-  const regular = await loadMenu(restaurantId, { at, noOffers: true });
+  const regular = await loadMenu(restaurantId, { at, noOffers: true, withUnlisted: true });
   const byId = new Map(regular.products.map((p) => [p.id, p]));
   const imgIds = offers.flatMap((o) => (o.imageId ? [o.imageId] : []));
   const [imgRows, zones] = await Promise.all([
@@ -260,6 +267,7 @@ export async function currentOffers(restaurantId: string, at = new Date()): Prom
         bundleId: items.length && items.length === o.items.length ? offerProductId(o.id) : null,
         optionIds: items.map((_, i) => `${offerProductId(o.id)}_g${i}`),
         today: offerValidAt(o, at, restaurantId, tz),
+        preorderDiscountCents: o.preorderDiscountCents,
         zones: o.zoneIds.flatMap((id) => zoneById.get(id)?.areas.map((a) => a.city) ?? []),
         image: o.imageId ? imageSources(imgs.get(o.imageId), 640) : (first?.imageLarge ?? null),
         _skip: o.items.length > 0 && items.length === 0,

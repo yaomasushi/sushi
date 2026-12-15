@@ -42,6 +42,12 @@ export function OffersStrip({ offers, onPick, href, title = "Offres du moment", 
                     {regularTotal > total && <span className="rounded-full bg-green-100 px-2 py-0.5 text-sm font-bold text-green-800">−{eur(regularTotal - total)}</span>}
                   </span>
                 )}
+                {o.preorderDiscountCents > 0 && o.items.length > 0 && (
+                  <span className="mt-2 block rounded-xl bg-green-50 px-3 py-2 text-sm font-bold text-green-900">
+                    Précommande : −{eur(o.preorderDiscountCents)}, soit {eur(Math.max(0, total - o.preorderDiscountCents))}
+                    <span className="block text-xs font-normal">Pour toute commande passée au plus tard la veille du créneau choisi (remise appliquée à la validation).</span>
+                  </span>
+                )}
                 <span className="mt-1 block text-sm font-semibold text-brand-700">{o.when}{o.today && o.when !== "Tous les jours" ? " — aujourd'hui !" : ""}</span>
                 {!o.today && o.items.length > 0 && <span className="block text-xs text-muted">Prix appliqué aux commandes prévues ce jour-là (choisissez le créneau à la validation).</span>}
                 {o.zones.length > 0 && <span className="block text-sm text-muted">En livraison à {o.zones.join(", ")} uniquement (prix appliqué à la validation).</span>}
@@ -49,7 +55,7 @@ export function OffersStrip({ offers, onPick, href, title = "Offres du moment", 
                 {onPick && first && (
                   <button type="button" onClick={() => onPick(o)} className="mt-3 inline-block rounded-full bg-char px-5 py-2.5 text-sm font-bold text-paper hover:bg-ink">{cta}</button>
                 )}
-                {!onPick && href && first && <a href={href} className="mt-3 inline-block rounded-full bg-char px-5 py-2.5 text-sm font-bold text-paper">{cta}</a>}
+                {!onPick && href && <a href={href} className="mt-3 inline-block rounded-full bg-char px-5 py-2.5 text-sm font-bold text-paper">{cta}</a>}
               </span>
             </>
           );

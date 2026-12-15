@@ -1,0 +1,1 @@
+ALTER TABLE "Offer" ADD COLUMN "preorderDiscountCents" INTEGER NOT NULL DEFAULT 0;

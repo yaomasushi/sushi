@@ -24,6 +24,8 @@ export interface OfferRule {
   endsAt: Date | null;
   timeFrom: string;
   timeTo: string;
+  /** Remise si le créneau tombe un jour suivant celui de la commande (« précommande »), en centimes. */
+  preorderDiscountCents: number;
   restaurantIds: string[];
   active: boolean;
   showOnHome: boolean;
@@ -45,8 +47,13 @@ export function parseItems(raw: unknown): OfferItem[] {
 }
 
 /** Ligne de la base → règle d'offre. */
-export function toOfferRule<T extends Omit<OfferRule, "items"> & { items: unknown }>(row: T): OfferRule {
-  return { ...row, items: parseItems(row.items), zoneIds: row.zoneIds ?? [] };
+export function toOfferRule<T extends Omit<OfferRule, "items" | "preorderDiscountCents"> & { items: unknown; preorderDiscountCents?: number }>(row: T): OfferRule {
+  return { ...row, items: parseItems(row.items), zoneIds: row.zoneIds ?? [], preorderDiscountCents: row.preorderDiscountCents ?? 0 };
+}
+
+/** Précommande : le créneau tombe un jour (heure du restaurant) après le jour de la commande. */
+export function isPreorder(slotStart: Date, now: Date, tz = "Europe/Paris"): boolean {
+  return localDate(slotStart, tz) > localDate(now, tz);
 }
 
 /** L'offre est-elle en cours à ce moment, dans ce restaurant ? (jours, période, horaires — heure du restaurant) */

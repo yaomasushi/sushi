@@ -918,6 +918,8 @@ model Offer {
   /// Plage horaire « HH:MM » (vide = toute la journée).
   timeFrom      String    @default("")
   timeTo        String    @default("")
+  /// Remise « précommande » sur le prix de l'offre (centimes) : créneau un jour suivant celui de la commande.
+  preorderDiscountCents Int @default(0)
   /// Restaurants concernés (vide = tous).
   restaurantIds String[]
   active        Boolean   @default(true)

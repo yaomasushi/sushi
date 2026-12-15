@@ -35,6 +35,9 @@ async function saveOffer(_: Result, form: FormData): Promise<Result> {
   const timeFrom = String(form.get("timeFrom") ?? "");
   const timeTo = String(form.get("timeTo") ?? "");
   if ((timeFrom && !HHMM.test(timeFrom)) || (timeTo && !HHMM.test(timeTo))) return { error: "Heures au format 11:00." };
+  const preorderRaw = String(form.get("preorderDiscount") ?? "").trim().replace(",", ".");
+  const preorderDiscountCents = preorderRaw ? Math.round(Number(preorderRaw) * 100) : 0;
+  if (!Number.isFinite(preorderDiscountCents) || preorderDiscountCents < 0 || preorderDiscountCents > 100_000) return { error: "Remise précommande : un montant en euros (ex. 5)." };
   const weekdays = form.getAll("weekdays").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
 
   let imageId: string | null | undefined;
@@ -46,7 +49,7 @@ async function saveOffer(_: Result, form: FormData): Promise<Result> {
 
   const data = {
     title, badge: String(form.get("badge") ?? "").trim().slice(0, 60), description: String(form.get("description") ?? "").trim().slice(0, 1000),
-    items: items as unknown as object, zoneIds: form.getAll("zoneIds").map(String), weekdays, startsAt: date("startsAt", false), endsAt: date("endsAt", true), timeFrom, timeTo,
+    items: items as unknown as object, zoneIds: form.getAll("zoneIds").map(String), weekdays, startsAt: date("startsAt", false), endsAt: date("endsAt", true), timeFrom, timeTo, preorderDiscountCents,
     restaurantIds: form.getAll("restaurantIds").map(String), active: form.get("active") === "on", showOnHome: form.get("showOnHome") === "on",
     sortOrder: Number(form.get("sortOrder") ?? 0) || 0, ...(imageId !== undefined ? { imageId } : {}),
   };
@@ -110,6 +113,9 @@ export default async function OffersPage() {
       <div><label className="label">Au (inclus)</label><input name="endsAt" type="date" defaultValue={day(o?.endsAt ?? null)} className="input" /></div>
       <div><label className="label">De (heure, facultatif)</label><input name="timeFrom" type="time" defaultValue={o?.timeFrom} className="input" /></div>
       <div><label className="label">À (heure)</label><input name="timeTo" type="time" defaultValue={o?.timeTo} className="input" /></div>
+      <div className="sm:col-span-2"><label className="label">Remise précommande en € (facultatif)</label>
+        <input name="preorderDiscount" inputMode="decimal" defaultValue={o?.preorderDiscountCents ? String(o.preorderDiscountCents / 100).replace(".", ",") : ""} className="input max-w-40" placeholder="5" />
+        <p className="mt-1 text-xs text-neutral-500">Retirée du prix de l&apos;offre quand le client commande au plus tard la veille du créneau choisi.</p></div>
       <div className="sm:col-span-2"><label className="label">Affiche / photo (sinon la photo du produit)</label>
         <input name="image" type="file" accept="image/*" className="input" />
         {o?.imageId && <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name="removeImage" className="h-4 w-4" />Retirer l&apos;affiche</label>}</div>
@@ -159,6 +165,7 @@ export default async function OffersPage() {
                 return <span key={`${i.productId}${i.variantId ?? ""}`} className="chip bg-green-100 text-green-900">{p?.name ?? "?"} {euros(i.priceCents)}{reg !== null && reg !== i.priceCents ? ` (au lieu de ${euros(reg)})` : ""}</span>;
               })}
               {items.length > 3 && <span className="chip bg-green-100 text-green-900">+{items.length - 3} produits</span>}
+              {o.preorderDiscountCents > 0 && <span className="chip bg-amber-100 text-amber-900">précommande −{euros(o.preorderDiscountCents)}</span>}
               {o.zoneIds.length > 0 && <span className="chip bg-sky-100 text-sky-900">{o.zoneIds.length} zone{o.zoneIds.length > 1 ? "s" : ""}</span>}
               <span className={`chip ${o.active ? "bg-green-600 text-white" : "bg-neutral-200"}`}>{o.active ? "active" : "désactivée"}</span>
               <span className="text-sm text-neutral-600">{offerWhen(o)}</span>

@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { offerAppliesToZone, offerValidAt, offerWhen, parseItems, type OfferRule } from "../offer-rules";
+import { isPreorder, offerAppliesToZone, offerValidAt, offerWhen, parseItems, type OfferRule } from "../offer-rules";
 
 const base: OfferRule = {
   id: "o1", title: "Happy Box", badge: "Offre du mardi", description: "", items: [{ productId: "p1", variantId: null, quantity: 1, priceCents: 2490 }], zoneIds: [],
-  imageId: null, weekdays: [2], startsAt: null, endsAt: null, timeFrom: "", timeTo: "", restaurantIds: [], active: true, showOnHome: true, sortOrder: 0,
+  imageId: null, weekdays: [2], startsAt: null, endsAt: null, timeFrom: "", timeTo: "", preorderDiscountCents: 0, restaurantIds: [], active: true, showOnHome: true, sortOrder: 0,
 };
+
+describe("précommande", () => {
+  it("créneau un jour suivant celui de la commande (heure de Paris)", () => {
+    const now = new Date("2026-12-15T20:00:00Z"); // mardi 21 h à Paris
+    expect(isPreorder(new Date("2026-12-15T21:30:00Z"), now)).toBe(false); // même jour, 22 h 30
+    expect(isPreorder(new Date("2026-12-15T23:30:00Z"), now)).toBe(true); // mercredi 0 h 30 à Paris
+    expect(isPreorder(new Date("2026-12-16T11:00:00Z"), now)).toBe(true);
+  });
+});
 
 describe("offres du moment", () => {
   it("s'applique seulement le jour prévu (heure de Paris)", () => {
