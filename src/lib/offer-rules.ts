@@ -29,6 +29,7 @@ export interface OfferRule {
   restaurantIds: string[];
   active: boolean;
   showOnHome: boolean;
+  featured?: boolean;
   sortOrder: number;
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "Offer" ADD COLUMN "featured" BOOLEAN NOT NULL DEFAULT false;

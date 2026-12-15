@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IconArrow, IconBag, IconCalendar, IconClock, IconFlame, IconLeaf, IconPin, IconScooter, IconShield, IconTable } from "@/components/site/icons";
+import { FeaturedOffer } from "@/components/site/FeaturedOffer";
 import { OffersStrip } from "@/components/site/OffersStrip";
 import { ProductCard } from "@/components/site/ProductCard";
 import { currentOffers } from "@/lib/menu";
@@ -40,7 +41,10 @@ export default async function HomePage() {
     : "";
   const showcase = main ? await getShowcase(main.id, locale, defaultLocale) : { featured: [], categories: [] };
   const orderHref = main && all.length === 1 ? `/commander/${main.slug}` : "/commander";
-  const offers = main ? (await currentOffers(main.id)).filter((o) => o.showOnHome) : [];
+  const homeOffers = main ? (await currentOffers(main.id)).filter((o) => o.showOnHome || o.featured) : [];
+  // Offre « en une » : remplace la présentation du restaurant en haut de l'accueil.
+  const featured = homeOffers.find((o) => o.featured && o.bundleId) ?? null;
+  const offers = homeOffers.filter((o) => o !== featured && o.showOnHome);
 
   const services = [
     { key: "PICKUP", icon: IconBag, title: t("home.pickup"), text: t("home.pickupText"), href: "/commander" },
@@ -71,8 +75,18 @@ export default async function HomePage() {
       {all.map((r) => <JsonLd key={r.id} data={restaurantJsonLd(r, { image: hero?.src, cuisine: config.site.cuisine, country })} />)}
       <JsonLd data={faqJsonLd(faq)} />
 
+      {featured && main && !main.paused && (
+        <FeaturedOffer offer={featured} brandLine={`${brand} · ${main.city}`} orderHref={`/commander/${main.slug}#cat-offres`} menuHref={`/commander/${main.slug}`}
+          status={(
+            <p className="inline-flex items-center gap-2.5 rounded-full bg-white/5 px-4 py-2 text-sm ring-1 ring-white/15">
+              <span className={`h-2.5 w-2.5 rounded-full ${main.openNow ? "bg-green-500" : "bg-neutral-500"}`} />
+              {main.openNow ? t("home.openNow") : t("home.closedNow")}
+            </p>
+          )} />
+      )}
+
       {/* Accueil : texte à gauche, grande photo à droite (empilés sur téléphone) */}
-      <section className="relative overflow-hidden">
+      {!(featured && main && !main.paused) && <section className="relative overflow-hidden">
         <div className="wrap grid items-center gap-10 pb-16 pt-8 sm:pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-24 lg:pt-16">
           <div className="order-2 lg:order-1">
             {c.heroTitle && <p className="eyebrow">{c.heroTitle}</p>}
@@ -114,7 +128,7 @@ export default async function HomePage() {
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* Engagements (bandeau de réassurance) */}
       <section aria-label={t("home.services")} className="border-y border-line bg-linen/60">

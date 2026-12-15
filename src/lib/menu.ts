@@ -40,6 +40,10 @@ export interface CurrentOffer {
   optionIds: string[];
   image: { src: string; srcSet: string } | null;
   showOnHome: boolean;
+  /** Grande mise en avant en haut de l'accueil. */
+  featured: boolean;
+  /** Visuel en grand format (mise en avant). */
+  imageLarge: { src: string; srcSet: string } | null;
   /** Valable en ce moment (sinon annoncée : le prix s'appliquera au créneau prévu). */
   today: boolean;
   /** Remise si commandée la veille ou avant (précommande), en centimes. */
@@ -263,13 +267,14 @@ export async function currentOffers(restaurantId: string, at = new Date()): Prom
       });
       const first = items[0] ? byId.get(items[0].productId) : undefined;
       return {
-        id: o.id, title: o.title, badge: o.badge, description: o.description, when: offerWhen(o, tz), items, showOnHome: o.showOnHome,
+        id: o.id, title: o.title, badge: o.badge, description: o.description, when: offerWhen(o, tz), items, showOnHome: o.showOnHome, featured: !!o.featured,
         bundleId: items.length && items.length === o.items.length ? offerProductId(o.id) : null,
         optionIds: items.map((_, i) => `${offerProductId(o.id)}_g${i}`),
         today: offerValidAt(o, at, restaurantId, tz),
         preorderDiscountCents: o.preorderDiscountCents,
         zones: o.zoneIds.flatMap((id) => zoneById.get(id)?.areas.map((a) => a.city) ?? []),
         image: o.imageId ? imageSources(imgs.get(o.imageId), 640) : (first?.imageLarge ?? null),
+        imageLarge: o.imageId ? imageSources(imgs.get(o.imageId), 1200) : (first?.imageLarge ?? null),
         _skip: o.items.length > 0 && items.length === 0,
       };
     })

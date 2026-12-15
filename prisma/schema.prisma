@@ -924,6 +924,8 @@ model Offer {
   restaurantIds String[]
   active        Boolean   @default(true)
   showOnHome    Boolean   @default(true)
+  /// Grande mise en avant en haut de l'accueil (à la place de la présentation du restaurant).
+  featured      Boolean   @default(false)
   sortOrder     Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

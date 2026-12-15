@@ -50,7 +50,7 @@ async function saveOffer(_: Result, form: FormData): Promise<Result> {
   const data = {
     title, badge: String(form.get("badge") ?? "").trim().slice(0, 60), description: String(form.get("description") ?? "").trim().slice(0, 1000),
     items: items as unknown as object, zoneIds: form.getAll("zoneIds").map(String), weekdays, startsAt: date("startsAt", false), endsAt: date("endsAt", true), timeFrom, timeTo, preorderDiscountCents,
-    restaurantIds: form.getAll("restaurantIds").map(String), active: form.get("active") === "on", showOnHome: form.get("showOnHome") === "on",
+    restaurantIds: form.getAll("restaurantIds").map(String), active: form.get("active") === "on", showOnHome: form.get("showOnHome") === "on", featured: form.get("featured") === "on",
     sortOrder: Number(form.get("sortOrder") ?? 0) || 0, ...(imageId !== undefined ? { imageId } : {}),
   };
   const o = id ? await db.offer.update({ where: { id }, data }) : await db.offer.create({ data });
@@ -137,6 +137,7 @@ export default async function OffersPage() {
       )}
       <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={o?.active ?? true} className="h-5 w-5" />Active</label>
       <label className="flex items-center gap-2"><input type="checkbox" name="showOnHome" defaultChecked={o?.showOnHome ?? true} className="h-5 w-5" />Affichée sur l&apos;accueil</label>
+      <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="featured" defaultChecked={o?.featured ?? false} className="h-5 w-5" />Mise en avant en grand en haut de l&apos;accueil (à la place de la présentation du restaurant)</label>
       <div className="sm:col-span-2"><SubmitButton>{o ? "Enregistrer" : "Créer l'offre"}</SubmitButton></div>
     </ActionForm>
   );
@@ -165,6 +166,7 @@ export default async function OffersPage() {
                 return <span key={`${i.productId}${i.variantId ?? ""}`} className="chip bg-green-100 text-green-900">{p?.name ?? "?"} {euros(i.priceCents)}{reg !== null && reg !== i.priceCents ? ` (au lieu de ${euros(reg)})` : ""}</span>;
               })}
               {items.length > 3 && <span className="chip bg-green-100 text-green-900">+{items.length - 3} produits</span>}
+              {o.featured && <span className="chip bg-amber-300 text-amber-950">en une de l&apos;accueil</span>}
               {o.preorderDiscountCents > 0 && <span className="chip bg-amber-100 text-amber-900">précommande −{euros(o.preorderDiscountCents)}</span>}
               {o.zoneIds.length > 0 && <span className="chip bg-sky-100 text-sky-900">{o.zoneIds.length} zone{o.zoneIds.length > 1 ? "s" : ""}</span>}
               <span className={`chip ${o.active ? "bg-green-600 text-white" : "bg-neutral-200"}`}>{o.active ? "active" : "désactivée"}</span>
