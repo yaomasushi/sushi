@@ -81,7 +81,7 @@ export function FeaturedOffer({ offer: o, brandLine, orderHref, menuHref, status
         </div>
 
         {/* Affiche de l'offre en entier (proportions d'origine), halo doré */}
-        <div className="relative order-1 flex justify-center lg:order-2">
+        <div className="relative order-1 flex justify-center lg:order-2 lg:self-start lg:pt-12">
           <div aria-hidden className="absolute inset-x-6 top-10 bottom-10 -z-10 rounded-full bg-[#d4a64a]/25 blur-3xl" />
           {(o.imageLarge ?? o.image) && (
             <img src={(o.imageLarge ?? o.image)!.src} srcSet={(o.imageLarge ?? o.image)!.srcSet} sizes="(min-width: 1024px) 480px, 90vw"
