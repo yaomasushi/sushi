@@ -34,7 +34,7 @@ export function FeaturedOffer({ offer: o, brandLine, orderHref, menuHref, status
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_10%,rgba(212,166,74,0.22),transparent_45%),radial-gradient(ellipse_at_85%_90%,rgba(212,166,74,0.16),transparent_50%)]" />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-40 [background-image:radial-gradient(rgba(244,210,140,0.55)_1px,transparent_1px)] [background-size:38px_38px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
 
-      <div className="wrap grid items-center gap-10 lg:items-stretch pb-14 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-14 lg:pb-20 lg:pt-14">
+      <div className="wrap grid items-center gap-10 pb-14 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-14 lg:pb-20 lg:pt-14">
         <div className="order-2 min-w-0 lg:order-1">
           <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4a64a]">{brandLine}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -80,17 +80,13 @@ export function FeaturedOffer({ offer: o, brandLine, orderHref, menuHref, status
           {status && <div className="mt-6">{status}</div>}
         </div>
 
-        <div className="relative order-1 lg:order-2 lg:py-6">
-          <div className="h-full overflow-hidden rounded-[2rem] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-[#d4a64a]/50">
-            {(o.imageLarge ?? o.image) && (
-              <img src={(o.imageLarge ?? o.image)!.src} srcSet={(o.imageLarge ?? o.image)!.srcSet} sizes="(min-width: 1024px) 620px, 100vw"
-                alt={o.title} fetchPriority="high" className="aspect-[4/3] w-full object-cover lg:aspect-auto lg:h-full" />
-            )}
-          </div>
-          {preorder !== null && (
-            <div className="absolute -bottom-5 end-4 grid h-28 w-28 rotate-6 place-items-center rounded-full bg-[#e2b85c] text-center text-[#120e0b] shadow-xl sm:h-32 sm:w-32 lg:-end-5">
-              <span className="leading-tight"><span className="block text-xs font-bold uppercase">Précommande</span><span className="block font-display text-3xl">−{eur(o.preorderDiscountCents)}</span></span>
-            </div>
+        {/* Affiche de l'offre en entier (proportions d'origine), halo doré */}
+        <div className="relative order-1 flex justify-center lg:order-2">
+          <div aria-hidden className="absolute inset-x-6 top-10 bottom-10 -z-10 rounded-full bg-[#d4a64a]/25 blur-3xl" />
+          {(o.imageLarge ?? o.image) && (
+            <img src={(o.imageLarge ?? o.image)!.src} srcSet={(o.imageLarge ?? o.image)!.srcSet} sizes="(min-width: 1024px) 480px, 90vw"
+              alt={o.title} fetchPriority="high"
+              className="h-auto max-h-[78vh] w-auto max-w-full rounded-[1.5rem] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-[#d4a64a]/50 lg:max-h-[820px]" />
           )}
         </div>
       </div>
