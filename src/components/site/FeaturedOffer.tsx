@@ -68,7 +68,7 @@ export function FeaturedOffer({ offer: o, brandLine, orderHref, menuHref, status
             {preorder !== null && (
               <p className="rounded-2xl bg-[#d4a64a] px-4 py-2.5 text-[#120e0b]">
                 <span className="block text-sm font-extrabold uppercase tracking-wide">Précommande : −{eur(o.preorderDiscountCents)}</span>
-                <span className="block text-sm"><strong className="text-lg">{eur(preorder)}</strong> en précommande uniquement</span>
+                <span className="block text-sm"><strong className="text-lg">{eur(preorder)}</strong> en précommande</span>
               </p>
             )}
           </div>
