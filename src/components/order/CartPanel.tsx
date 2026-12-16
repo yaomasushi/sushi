@@ -19,6 +19,7 @@ export function CartPanel({
   treats = [],
   treatsTitle = "",
   treatsHint = "",
+  onAddTreat,
   restaurantId,
   onQuantity,
   onAddExtra,
@@ -35,6 +36,7 @@ export function CartPanel({
   treats?: ClientProduct[];
   treatsTitle?: string;
   treatsHint?: string;
+  onAddTreat?: (p: ClientProduct) => void;
   restaurantId: string;
   onQuantity: (key: string, q: number) => void;
   onAddExtra: (p: ClientProduct) => void;
@@ -121,13 +123,13 @@ export function CartPanel({
               <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
                 {treatList.map((p) => (
                   <li key={p.id} className="w-32 shrink-0 snap-start">
-                    <button type="button" onClick={() => onAddExtra(p)} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-neutral-200 transition hover:ring-brand-600">
+                    <button type="button" onClick={() => (onAddTreat ?? onAddExtra)(p)} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-neutral-200 transition hover:ring-brand-600">
                       {p.image ? <img src={p.image.src} srcSet={p.image.srcSet} sizes="128px" alt="" loading="lazy" className="aspect-square w-full bg-white object-contain" />
                         : <span aria-hidden className="aspect-square w-full bg-sand" />}
                       <span className="flex flex-1 flex-col gap-1 p-2.5">
                         <span className="line-clamp-2 text-sm font-semibold leading-tight">{p.name}</span>
                         <span className="mt-auto flex items-center justify-between text-sm">
-                          <span>{euros(p.priceCents)}</span>
+                          <span>{p.variants.length > 0 ? t("menu.from", { price: euros(Math.min(...p.variants.map((v) => v.priceCents))) }) : euros(p.priceCents)}</span>
                           <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-lg leading-none text-white">+</span>
                         </span>
                       </span>

@@ -58,7 +58,7 @@ export function OrderMenu({
   );
   const treats = useMemo(
     () => [...new Set(categories.filter((c) => c.kind !== "EXTRAS" && upsell?.categories.includes(c.slug)).flatMap((c) => c.productIds))]
-      .map((id) => byId.get(id)!).filter((p) => p && p.variants.length === 0 && !p.optionGroups.some((g) => g.minSelect > 0)),
+      .map((id) => byId.get(id)!).filter(Boolean),
     [categories, byId, upsell],
   );
 
@@ -212,7 +212,7 @@ export function OrderMenu({
 
       <aside className="hidden lg:block">
         <div className="card sticky top-24 mt-8 h-[calc(100dvh-7.5rem)] overflow-hidden">
-          <CartPanel closed={restaurant.paused} slug={restaurant.slug} items={cart.items} products={byId} extras={extras} extrasLabel={extrasLabel} extrasHint={extrasHint} treats={treats} treatsTitle={upsell?.title ?? ""} treatsHint={upsell?.hint ?? ""} restaurantId={restaurant.id}
+          <CartPanel closed={restaurant.paused} slug={restaurant.slug} items={cart.items} products={byId} extras={extras} extrasLabel={extrasLabel} extrasHint={extrasHint} treats={treats} onAddTreat={quickAdd} treatsTitle={upsell?.title ?? ""} treatsHint={upsell?.hint ?? ""} restaurantId={restaurant.id}
             onQuantity={cart.setQuantity} onAddExtra={(p) => cart.add(p.id, null, [], 1)} />
         </div>
       </aside>
@@ -230,7 +230,7 @@ export function OrderMenu({
           <button type="button" className="absolute inset-0 bg-black/50" onClick={() => setDrawer(false)} aria-label={t("product.close")} />
           <div className="absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-hidden rounded-t-3xl bg-white">
             <div className="h-[85dvh]">
-              <CartPanel closed={restaurant.paused} slug={restaurant.slug} items={cart.items} products={byId} extras={extras} extrasLabel={extrasLabel} extrasHint={extrasHint} treats={treats} treatsTitle={upsell?.title ?? ""} treatsHint={upsell?.hint ?? ""} restaurantId={restaurant.id}
+              <CartPanel closed={restaurant.paused} slug={restaurant.slug} items={cart.items} products={byId} extras={extras} extrasLabel={extrasLabel} extrasHint={extrasHint} treats={treats} onAddTreat={(p) => { if (p.variants.length > 0 || p.optionGroups.length > 0) setDrawer(false); quickAdd(p); }} treatsTitle={upsell?.title ?? ""} treatsHint={upsell?.hint ?? ""} restaurantId={restaurant.id}
                 onQuantity={cart.setQuantity} onAddExtra={(p) => cart.add(p.id, null, [], 1)} onClose={() => setDrawer(false)} />
             </div>
           </div>
