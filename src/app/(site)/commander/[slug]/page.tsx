@@ -60,7 +60,8 @@ export default async function OrderPage({ params }: Props) {
     <>
       <JsonLd data={jsonLd} />
       <OrderMenu restaurant={publicRestaurant} categories={menu.categories} products={menu.products} extrasLabel={settings.extrasLabel} multiRestaurant={all.length > 1} badges={config.catalog.badges}
-        searchExamples={config.site.searchPlaceholder} extrasHint={config.site.extrasHint} translated={translated} offers={offers} />
+        searchExamples={config.site.searchPlaceholder} extrasHint={config.site.extrasHint}
+        upsell={{ title: config.site.upsellTitle, hint: config.site.upsellHint, categories: config.site.upsellCategories }} translated={translated} offers={offers} />
     </>
   );
 }

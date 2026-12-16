@@ -34,9 +34,9 @@ export async function storeProductImage(input: Buffer, originalName: string, opt
   const base = originalName.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "-").slice(0, 60) || "image";
   const files: ImageFiles = {};
   for (const w of opts.banner ? BANNER_SIZES : PRODUCT_SIZES) {
-    // Produit : carré centré sur le sujet. Bandeau : proportions d'origine.
-    const out = await sharp(input).rotate()
-      .resize(opts.banner ? { width: w, withoutEnlargement: true } : { width: w, height: w, fit: "cover", position: "attention", withoutEnlargement: true })
+    // Produit : carré sur fond blanc, photo entière (rien n'est coupé). Bandeau : proportions d'origine.
+    const out = await sharp(input).rotate().flatten({ background: "#ffffff" })
+      .resize(opts.banner ? { width: w, withoutEnlargement: true } : { width: w, height: w, fit: "contain", background: "#ffffff", withoutEnlargement: true })
       .webp({ quality: 80 }).toBuffer();
     const key = `${opts.banner ? "pages" : "products"}/${base}-${hash.slice(0, 6)}-${w}.webp`;
     await putFile(key, out, "image/webp");

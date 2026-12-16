@@ -59,6 +59,8 @@ export async function saveConfigAction(_: Result, form: FormData): Promise<Resul
       googleReviewUrl: str(form, "googleReviewUrl"),
       ...(has("cuisine") ? {
         cuisine: str(form, "cuisine"), extrasHint: str(form, "extrasHint"),
+        upsellTitle: str(form, "upsellTitle"), upsellHint: str(form, "upsellHint"),
+        upsellCategories: str(form, "upsellCategories").split(",").map((x) => x.trim()).filter(Boolean),
         searchPlaceholder: str(form, "searchPlaceholder"), notesPlaceholder: str(form, "notesPlaceholder"),
       } : {}),
     },

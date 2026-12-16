@@ -16,6 +16,9 @@ export function CartPanel({
   extras,
   extrasLabel,
   extrasHint = "",
+  treats = [],
+  treatsTitle = "",
+  treatsHint = "",
   restaurantId,
   onQuantity,
   onAddExtra,
@@ -29,6 +32,9 @@ export function CartPanel({
   extras: ClientProduct[];
   extrasLabel: string;
   extrasHint?: string;
+  treats?: ClientProduct[];
+  treatsTitle?: string;
+  treatsHint?: string;
   restaurantId: string;
   onQuantity: (key: string, q: number) => void;
   onAddExtra: (p: ClientProduct) => void;
@@ -49,6 +55,7 @@ export function CartPanel({
   }, [items, products, restaurantId]);
   const inCart = new Set(items.map((i) => i.productId));
   const suggestions = extras.filter((p) => !inCart.has(p.id) && !p.outOfStock && p.variants.length === 0);
+  const treatList = treats.filter((p) => !inCart.has(p.id) && !p.outOfStock).slice(0, 6);
   const count = items.reduce((s, i) => s + i.quantity, 0);
 
   return (
@@ -104,6 +111,30 @@ export function CartPanel({
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {treatList.length > 0 && !closed && (
+            <div className="mx-5 my-4">
+              <p className="font-display text-2xl leading-none">{treatsTitle}</p>
+              {treatsHint && <p className="mt-1 text-sm text-neutral-700">{treatsHint}</p>}
+              <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
+                {treatList.map((p) => (
+                  <li key={p.id} className="w-32 shrink-0 snap-start">
+                    <button type="button" onClick={() => onAddExtra(p)} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-neutral-200 transition hover:ring-brand-600">
+                      {p.image ? <img src={p.image.src} srcSet={p.image.srcSet} sizes="128px" alt="" loading="lazy" className="aspect-square w-full bg-white object-contain" />
+                        : <span aria-hidden className="aspect-square w-full bg-sand" />}
+                      <span className="flex flex-1 flex-col gap-1 p-2.5">
+                        <span className="line-clamp-2 text-sm font-semibold leading-tight">{p.name}</span>
+                        <span className="mt-auto flex items-center justify-between text-sm">
+                          <span>{euros(p.priceCents)}</span>
+                          <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-lg leading-none text-white">+</span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

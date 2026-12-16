@@ -65,8 +65,12 @@ export const ConfigSchema = z.object({
     googleReviewUrl: z.union([z.literal(""), z.string().url()]).default(""),
     /** Type de cuisine (référencement Google, ex. « Japonaise », « Pizzeria », « Burger »). */
     cuisine: z.string().max(60).default("Japonaise"),
-    /** Texte d'aide sous les « petits plus » dans le panier. */
+    /** Texte d'aide sous les accompagnements (sauces, baguettes…) dans le panier. */
     extrasHint: z.string().max(120).default("Sauces, wasabi, gingembre, baguettes… pensez-y !"),
+    /** Suggestions dans le panier (desserts…) : titre, texte et catégories proposées (slugs). */
+    upsellTitle: z.string().max(40).default("Les petits plus"),
+    upsellHint: z.string().max(120).default("Un petit dessert pour finir ?"),
+    upsellCategories: z.array(z.string().max(80)).max(10).default(["desserts"]),
     /** Exemples dans la recherche du menu et la note pour la cuisine. */
     searchPlaceholder: z.string().max(80).default("saumon, poké, végétarien…"),
     notesPlaceholder: z.string().max(80).default("Sans sésame, allergie…"),

@@ -177,7 +177,7 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
   const extrasOffered = [...catalogMap(menu).values()].some((p) => p.isExtra && p.active && !p.outOfStock
     && (input.mode === "PICKUP" ? p.availablePickup : input.mode === "DELIVERY" ? p.availableDelivery : p.availableDineIn));
   if (config.extras.askAtCheckout && extrasOffered && cart.extrasCount === 0 && !input.extrasDeclined) {
-    return fail("Choisissez vos compléments (sauce soja, baguettes…) ou indiquez que vous n'en voulez pas.", "EXTRAS_REQUIRED");
+    return fail("Choisissez vos accompagnements (sauce soja, baguettes…) ou indiquez que vous n'en voulez pas.", "EXTRAS_REQUIRED");
   }
   if (input.promoCode && cart.promoError) return fail(cart.promoError, "PROMO");
   if (reward && cart.rewardError) {

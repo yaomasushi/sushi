@@ -9,10 +9,10 @@ export function ProductCard({ product: p, href, badges, fromLabel }: { product: 
   const price = money(p.fromPriceCents);
   return (
     <Link href={href} className="group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 sm:rounded-3xl ring-line transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgba(31,26,23,0.35)]">
-      <div className="relative aspect-[4/3] overflow-hidden bg-linen">
+      <div className="relative aspect-[4/3] overflow-hidden bg-white">
         {p.imageLarge && (
           <img src={p.imageLarge.src} srcSet={p.imageLarge.srcSet} sizes="(min-width: 1024px) 280px, 50vw" alt={p.name}
-            loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+            loading="lazy" decoding="async" className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.04]" />
         )}
         {p.badges.length > 0 && (
           <span className="absolute start-3 top-3 flex flex-wrap gap-1">{p.badges.slice(0, 2).map((b) => <BadgeChip key={b} code={b} badges={badges} />)}</span>

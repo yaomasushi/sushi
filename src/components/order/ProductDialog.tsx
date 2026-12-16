@@ -83,7 +83,7 @@ export function ProductDialog({
         <div className="overflow-y-auto">
           {product.imageLarge ? (
             <img src={product.imageLarge.src} srcSet={product.imageLarge.srcSet} sizes="(min-width: 640px) 512px, 100vw" alt={product.name}
-              className="aspect-[4/3] w-full bg-sand object-cover" />
+              className="aspect-[4/3] w-full bg-white object-contain" />
           ) : <div className="h-6" />}
           <div className="p-5">
             <div className="flex items-start justify-between gap-3">
