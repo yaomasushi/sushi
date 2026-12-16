@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IconClock, IconPin } from "@/components/site/icons";
+import { IconPin } from "@/components/site/icons";
 import { CtaBand, PageHero } from "@/components/site/Sections";
 import { getI18n } from "@/i18n/server";
 import { money } from "@/lib/money";
@@ -46,7 +46,6 @@ export default async function DeliveryPage() {
                       </dd>
                     </div>
                   </dl>
-                  <p className="mt-4 flex items-center gap-2 text-sm text-muted"><IconClock className="h-4 w-4 text-gold" />{t("delivery.eta", { n: z.etaMinutes })}</p>
                   <ul className="mt-5 flex flex-wrap gap-2">
                     {[...new Map(z.areas.map((a) => [a.city, a])).values()].map((a) => (
                       <li key={a.city}>

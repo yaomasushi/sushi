@@ -48,7 +48,6 @@ export default async function TownPage({ params }: Props) {
   const others = towns.filter((x) => x.slug !== town.slug && x.zone.id !== z.id);
   const faq = [
     { q: t("faq.townMinQ", { city: town.city }), a: t("faq.townMinA", { lunch: money(z.minLunchCents), dinner: money(z.minDinnerCents), fee: `${feeText(z, t)}.` }) },
-    { q: t("faq.townEtaQ", { city: town.city }), a: t("faq.townEtaA", { n: z.etaMinutes }) },
     { q: t("faq.advanceQ"), a: t("faq.advanceA") },
   ];
   const crumbs = [
@@ -68,11 +67,10 @@ export default async function TownPage({ params }: Props) {
       </PageHero>
 
       <section className="wrap py-14">
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="grid gap-4 sm:grid-cols-2">
           {[
             { label: t("town.minimum"), value: minText(z) },
             { label: t("town.fee"), value: feeText(z, t) },
-            { label: t("town.eta"), value: t("delivery.eta", { n: z.etaMinutes }) },
           ].map((x) => (
             <div key={x.label} className="rounded-3xl bg-white p-6 ring-1 ring-line">
               <dt className="eyebrow">{x.label}</dt>
