@@ -129,8 +129,10 @@ export const ConfigSchema = z.object({
     enabled: z.boolean().default(false),
     /** Points gagnés par euro payé (hors frais de livraison). */
     pointsPerEuro: z.number().int().min(1).max(100).default(1),
-    /** Points perdus après N mois sans commande (0 = jamais). */
+    /** Durée de validité du compteur (mois) à partir du premier point gagné ; ensuite il repart à zéro (0 = jamais). */
     expiryMonths: z.number().int().min(0).max(60).default(12),
+    /** Plafond du compteur : les points gagnés au-delà ne sont pas crédités (0 = sans plafond). */
+    maxPoints: z.number().int().min(0).max(100_000).default(0),
     /** Points offerts à la création du compte client. */
     signupBonus: z.number().int().min(0).max(10_000).default(0),
   }).prefault({}),

@@ -23,6 +23,7 @@ export async function saveLoyaltySettingsAction(_: Result, form: FormData): Prom
       pointsPerEuro: num(form, "pointsPerEuro"),
       expiryMonths: num(form, "expiryMonths"),
       signupBonus: num(form, "signupBonus"),
+      maxPoints: num(form, "maxPoints"),
     },
   });
   if (!parsed.success) return { error: `Réglage invalide : ${parsed.error.issues[0]?.path.join(" › ")} — ${parsed.error.issues[0]?.message}` };

@@ -52,6 +52,7 @@ export default async function LoyaltyPage() {
         </ol>
         <p className="mt-6 text-sm text-muted">
           {settings.signupBonus > 0 && `${t("loyalty.bonus", { points: settings.signupBonus })} `}
+          {settings.maxPoints > 0 && `${t("loyalty.cap", { max: settings.maxPoints })} `}
           {settings.expiryMonths > 0 && t("loyalty.expiry", { months: settings.expiryMonths })}
         </p>
       </section>

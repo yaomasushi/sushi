@@ -37,6 +37,12 @@ export async function lockCustomer(tx: Tx, customerId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"loyalty:" + customerId}))`;
 }
 
+/** Points réellement crédités : le compteur ne dépasse jamais le plafond (0 = sans plafond). */
+async function capped(tx: Tx, customerId: string, points: number, maxPoints: number): Promise<number> {
+  if (maxPoints <= 0 || points <= 0) return points;
+  return Math.max(0, Math.min(points, maxPoints - (await balanceOf(customerId, tx))));
+}
+
 interface OrderForLoyalty {
   id: string;
   customerId: string | null;
@@ -57,7 +63,8 @@ export async function onLoyaltyStatus(tx: Tx, order: OrderForLoyalty, to: string
   if (to === "COMPLETED") {
     const settings = await loyaltySettings();
     if (!settings.enabled || existing.some((t) => t.kind === "EARN")) return;
-    const points = pointsFor(order.totalCents - order.deliveryFeeCents, settings.pointsPerEuro);
+    await lockCustomer(tx, order.customerId);
+    const points = await capped(tx, order.customerId, pointsFor(order.totalCents - order.deliveryFeeCents, settings.pointsPerEuro), settings.maxPoints);
     if (points > 0) await tx.loyaltyTransaction.create({ data: { customerId: order.customerId, kind: "EARN", points, orderId: order.id, note: `Commande ${order.reference}` } });
   }
 
@@ -98,7 +105,7 @@ export async function creditCustomer(customerId: string): Promise<number> {
       select: { id: true, reference: true, totalCents: true, deliveryFeeCents: true },
     });
     for (const o of orders) {
-      const points = pointsFor(o.totalCents - o.deliveryFeeCents, settings.pointsPerEuro);
+      const points = await capped(tx, customerId, pointsFor(o.totalCents - o.deliveryFeeCents, settings.pointsPerEuro), settings.maxPoints);
       if (points <= 0) continue;
       await tx.loyaltyTransaction.create({ data: { customerId, kind: "EARN", points, orderId: o.id, note: `Commande ${o.reference}` } });
       credited += points;
@@ -123,18 +130,38 @@ export async function adjustPoints(customerId: string, points: number, note: str
   });
 }
 
-/** Expiration : solde remis à zéro après N mois sans commande ni utilisation de points. */
+/**
+ * Expiration : le compteur est valable N mois à partir du premier point gagné (depuis son dernier
+ * passage à zéro). Passé ce délai, il repart à zéro.
+ */
 export async function expireInactivePoints(): Promise<number> {
   const settings = await loyaltySettings();
   if (!settings.enabled || settings.expiryMonths <= 0) return 0;
   const limit = new Date();
   limit.setMonth(limit.getMonth() - settings.expiryMonths);
-  const rows = await db.$queryRaw<{ customerId: string; balance: bigint }[]>`
-    SELECT "customerId", SUM(points) AS balance FROM "LoyaltyTransaction"
-    GROUP BY "customerId"
-    HAVING SUM(points) > 0 AND MAX(CASE WHEN kind IN ('EARN', 'REDEEM', 'BONUS', 'ADJUST') THEN "createdAt" END) < ${limit}`;
+  const rows = await db.$queryRaw<{ customerId: string }[]>`
+    WITH t AS (
+      SELECT "customerId", "createdAt", points,
+        SUM(points) OVER (PARTITION BY "customerId" ORDER BY "createdAt", id) AS run
+      FROM "LoyaltyTransaction"
+    ), z AS (
+      SELECT "customerId", SUM(points) AS balance, MAX(CASE WHEN run <= 0 THEN "createdAt" END) AS "lastZero"
+      FROM t GROUP BY "customerId"
+    )
+    SELECT z."customerId" FROM z
+    WHERE z.balance > 0 AND (
+      SELECT MIN(t."createdAt") FROM t
+      WHERE t."customerId" = z."customerId" AND t.points > 0 AND (z."lastZero" IS NULL OR t."createdAt" > z."lastZero")
+    ) < ${limit}`;
+  let n = 0;
   for (const r of rows) {
-    await db.loyaltyTransaction.create({ data: { customerId: r.customerId, kind: "EXPIRE", points: -Number(r.balance), note: `Inactivité de plus de ${settings.expiryMonths} mois` } });
+    await db.$transaction(async (tx) => {
+      await lockCustomer(tx, r.customerId);
+      const balance = await balanceOf(r.customerId, tx);
+      if (balance <= 0) return;
+      await tx.loyaltyTransaction.create({ data: { customerId: r.customerId, kind: "EXPIRE", points: -balance, note: `Compteur de plus de ${settings.expiryMonths} mois : remis à zéro` } });
+      n++;
+    });
   }
-  return rows.length;
+  return n;
 }

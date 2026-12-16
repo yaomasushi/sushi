@@ -4,6 +4,7 @@ import { Logo } from "@/components/site/SiteChrome";
 import { getSiteSettings } from "@/lib/restaurants";
 import { loginAction } from "../actions";
 
+import { PasswordInput } from "@/components/PasswordInput";
 export const metadata: Metadata = { title: "Connexion — Back-office", robots: { index: false } };
 
 export default async function LoginPage() {
@@ -20,7 +21,7 @@ export default async function LoginPage() {
           </div>
           <div>
             <label className="label" htmlFor="password">Mot de passe</label>
-            <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
+            <PasswordInput id="password" name="password" autoComplete="current-password" required className="input" />
           </div>
           <SubmitButton className="btn-dark w-full text-lg" pendingLabel="Connexion…">Se connecter</SubmitButton>
         </ActionForm>

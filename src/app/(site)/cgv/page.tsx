@@ -49,7 +49,7 @@ export default async function Cgv() {
       {l.enabled && (
         <>
           <h2>12. Carte de fidélité</h2>
-          <p>Le programme de fidélité est gratuit et réservé aux clients disposant d&apos;un compte. Chaque commande remise (terminée) rapporte {l.pointsPerEuro} point{l.pointsPerEuro > 1 ? "s" : ""} par euro payé ; les points d&apos;une commande annulée ou remboursée sont retirés. {l.expiryMonths ? `Les points expirent ${l.expiryMonths} mois après avoir été gagnés. ` : ""}Les récompenses proposées sur la page <a href="/fidelite" className="underline">Fidélité</a> s&apos;échangent contre des points, ne sont ni échangeables contre de l&apos;argent ni cessibles. Le programme peut être modifié ou arrêté à tout moment ; les clients en sont alors informés et disposent d&apos;un délai raisonnable pour utiliser leurs points.</p>
+          <p>Le programme de fidélité est gratuit et réservé aux clients disposant d&apos;un compte. Chaque commande remise (terminée) rapporte {l.pointsPerEuro} point{l.pointsPerEuro > 1 ? "s" : ""} par euro payé ; les points d&apos;une commande annulée ou remboursée sont retirés. {l.maxPoints ? `Le compteur est plafonné à ${l.maxPoints} points : les points au-delà ne sont pas crédités. ` : ""}{l.expiryMonths ? `Le compteur est valable ${l.expiryMonths} mois à partir du premier point gagné, puis repart à zéro. ` : ""}Les récompenses proposées sur la page <a href="/fidelite" className="underline">Fidélité</a> s&apos;échangent contre des points, ne sont ni échangeables contre de l&apos;argent ni cessibles. Le programme peut être modifié ou arrêté à tout moment ; les clients en sont alors informés et disposent d&apos;un délai raisonnable pour utiliser leurs points.</p>
         </>
       )}
 

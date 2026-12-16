@@ -12,6 +12,7 @@ import type { OrderLineOption } from "@/lib/orders/load";
 import { formatDateTime } from "@/lib/time";
 import { customerLoginAction, customerLogoutAction, deleteAccountAction, deleteAddressAction, requestLinkAction, saveProfileAction } from "./actions";
 
+import { PasswordInput } from "@/components/PasswordInput";
 export const metadata: Metadata = { robots: { index: false } };
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <h2 className="text-3xl">{t("account.login")}</h2>
             <ActionForm action={customerLoginAction} className="mt-3 grid gap-3">
               <div><label className="label" htmlFor="le">{t("account.email")}</label><input id="le" name="email" type="email" autoComplete="username" required className="input" /></div>
-              <div><label className="label" htmlFor="lp">{t("account.password")}</label><input id="lp" name="password" type="password" autoComplete="current-password" required className="input" /></div>
+              <div><label className="label" htmlFor="lp">{t("account.password")}</label><PasswordInput id="lp" name="password" autoComplete="current-password" required className="input" showLabel={t("account.showPassword")} hideLabel={t("account.hidePassword")} /></div>
               <SubmitButton className="btn-dark">{t("account.login")}</SubmitButton>
             </ActionForm>
           </section>

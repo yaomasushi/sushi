@@ -70,12 +70,14 @@ export default async function LoyaltyAdmin({ searchParams }: { searchParams: Pro
 
       <section className="card p-5">
         <h2 className="text-3xl">Réglages</h2>
-        <ActionForm action={saveLoyaltySettingsAction} className="mt-3 grid gap-4 sm:grid-cols-4 sm:items-end">
-          <label className="flex items-center gap-2 font-semibold sm:col-span-4"><input type="checkbox" name="enabled" defaultChecked={s.enabled} className="h-5 w-5" />Proposer la carte de fidélité sur le site</label>
+        <ActionForm action={saveLoyaltySettingsAction} className="mt-3 grid gap-4 sm:grid-cols-5 sm:items-end">
+          <label className="flex items-center gap-2 font-semibold sm:col-span-5"><input type="checkbox" name="enabled" defaultChecked={s.enabled} className="h-5 w-5" />Proposer la carte de fidélité sur le site</label>
           <div><label className="label" htmlFor="ppe">Points gagnés par euro payé</label><input id="ppe" name="pointsPerEuro" type="number" min={1} max={100} defaultValue={s.pointsPerEuro} className="input" />
             <p className="mt-1 text-xs text-neutral-600">Hors frais de livraison, après remises.</p></div>
-          <div><label className="label" htmlFor="exp">Expiration après inactivité (mois)</label><input id="exp" name="expiryMonths" type="number" min={0} max={60} defaultValue={s.expiryMonths} className="input" />
-            <p className="mt-1 text-xs text-neutral-600">0 = les points n'expirent jamais.</p></div>
+          <div><label className="label" htmlFor="exp">Validité du compteur (mois)</label><input id="exp" name="expiryMonths" type="number" min={0} max={60} defaultValue={s.expiryMonths} className="input" />
+            <p className="mt-1 text-xs text-neutral-600">À partir du premier point gagné, puis le compteur repart à zéro. 0 = jamais.</p></div>
+          <div><label className="label" htmlFor="max">Plafond de points</label><input id="max" name="maxPoints" type="number" min={0} max={100000} defaultValue={s.maxPoints} className="input" />
+            <p className="mt-1 text-xs text-neutral-600">Les points au-delà ne sont pas crédités. 0 = sans plafond.</p></div>
           <div><label className="label" htmlFor="bon">Points de bienvenue</label><input id="bon" name="signupBonus" type="number" min={0} max={10000} defaultValue={s.signupBonus} className="input" />
             <p className="mt-1 text-xs text-neutral-600">Offerts à la création du compte.</p></div>
           <SubmitButton className="btn-primary">Enregistrer</SubmitButton>
