@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { IconPin } from "@/components/site/icons";
 import { ProductCard } from "@/components/site/ProductCard";
 import { CtaBand, FaqList, PageHero, SectionHeading } from "@/components/site/Sections";
+import { hoursSummary } from "@/components/site/SiteChrome";
+import type { MessageKey } from "@/i18n/fr";
 import { getI18n, type T } from "@/i18n/server";
 import { getConfig } from "@/lib/config";
 import { money } from "@/lib/money";
@@ -22,7 +24,8 @@ async function findTown(slug: string) {
   return (await deliveryTowns()).find((x) => x.slug === slug) ?? null;
 }
 
-const minText = (z: DeliveryTown["zone"]) => (z.minLunchCents === z.minDinnerCents ? money(z.minLunchCents) : `${money(z.minLunchCents)} / ${money(z.minDinnerCents)}`);
+const minText = (z: DeliveryTown["zone"], t?: T) => (z.minLunchCents === z.minDinnerCents ? money(z.minLunchCents)
+  : t ? t("town.minValue", { lunch: money(z.minLunchCents), dinner: money(z.minDinnerCents) }) : `${money(z.minLunchCents)} / ${money(z.minDinnerCents)}`);
 const feeText = (z: DeliveryTown["zone"], t: T) =>
   z.feeCents ? `${t("checkout.zoneFee", { fee: money(z.feeCents) })}${z.freeFromCents ? `, ${t("town.freeFrom", { amount: money(z.freeFromCents) })}` : ""}` : t("checkout.zoneFree");
 
@@ -32,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const vars = { brand: s.brandName, city: town.city, postalCode: town.postalCodes.join(", ") };
   return {
     title: { absolute: t("town.metaTitle", vars) },
-    description: t("town.metaDesc", { ...vars, min: minText(town.zone), fee: feeText(town.zone, t).toLowerCase() }),
+    description: t("town.metaDesc", { ...vars, min: minText(town.zone, t), fee: feeText(town.zone, t).toLowerCase() }),
     alternates: { canonical: `/livraison/${town.slug}` },
   };
 }
@@ -46,8 +49,13 @@ export default async function TownPage({ params }: Props) {
   const postalCode = town.postalCodes.join(", ");
   const neighbours = towns.filter((x) => x.slug !== town.slug && x.zone.id === z.id);
   const others = towns.filter((x) => x.slug !== town.slug && x.zone.id !== z.id);
+  const hours = hoursSummary(r.hours, t, locale).map((h) => `${h.days} : ${h.ranges}`).join(" ; ");
+  const payMethods = [...new Set(r.paymentMethods.filter((m) => m.DELIVERY && m.method !== "ONLINE_CARD").map((m) => t(`pay.${m.method}` as MessageKey)))];
   const faq = [
     { q: t("faq.townMinQ", { city: town.city }), a: t("faq.townMinA", { lunch: money(z.minLunchCents), dinner: money(z.minDinnerCents), fee: `${feeText(z, t)}.` }) },
+    ...(hours ? [{ q: t("faq.townHoursQ", { city: town.city }), a: hours }] : []),
+    ...(payMethods.length ? [{ q: t("faq.townPayQ", { city: town.city }), a: t("faq.townPayA", { methods: payMethods.join(", ") }) }] : []),
+    ...(config.site.extrasHint ? [{ q: t("faq.extrasQ"), a: config.site.extrasHint }] : []),
     { q: t("faq.advanceQ"), a: t("faq.advanceA") },
   ];
   const crumbs = [
@@ -67,14 +75,15 @@ export default async function TownPage({ params }: Props) {
       </PageHero>
 
       <section className="wrap py-14">
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid gap-4 sm:grid-cols-3">
           {[
-            { label: t("town.minimum"), value: minText(z) },
+            { label: t("town.minimum"), value: minText(z, t) },
             { label: t("town.fee"), value: feeText(z, t) },
+            ...(hours ? [{ label: t("town.hours"), value: hours }] : []),
           ].map((x) => (
             <div key={x.label} className="rounded-3xl bg-white p-6 ring-1 ring-line">
               <dt className="eyebrow">{x.label}</dt>
-              <dd className="mt-3 font-display text-2xl first-letter:uppercase">{x.value}</dd>
+              <dd className={`mt-3 first-letter:uppercase ${x.value.length > 40 ? "text-base font-semibold leading-relaxed" : "font-display text-2xl"}`}>{x.value}</dd>
             </div>
           ))}
         </dl>
