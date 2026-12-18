@@ -1,0 +1,45 @@
+# Surveillance du site toutes les 10 minutes :
+#  - site injoignable : le job échoue (e-mail de GitHub) et un ticket « panne » est ouvert, puis fermé au retour ;
+#  - le site appelle lui-même /api/watch qui envoie les alertes métier (imprimante muette, commandes en attente…).
+name: Surveillance
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+concurrency: surveillance
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://yaoma-sushi.com
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Vérifier le site
+        id: check
+        run: |
+          code=000
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$SITE/api/health" || true)
+            [ "$code" = "200" ] && break
+            sleep 30
+          done
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          curl -s --max-time 60 "$SITE/api/watch" > /dev/null || true
+          [ "$code" = "200" ]
+      - name: Signaler la panne
+        if: failure()
+        run: |
+          gh label create panne --color B60205 --force > /dev/null
+          if [ -z "$(gh issue list --label panne --state open --json number --jq '.[].number')" ]; then
+            gh issue create --label panne --title "Site injoignable" --body "Le site $SITE ne répond plus (code ${{ steps.check.outputs.code }}) depuis $(TZ=Europe/Paris date '+%d/%m %H:%M')."
+          fi
+      - name: Clore l'alerte
+        if: success()
+        run: |
+          for n in $(gh issue list --label panne --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Site de nouveau joignable le $(TZ=Europe/Paris date '+%d/%m %H:%M')."
+          done

@@ -46,6 +46,12 @@ export async function saveConfigAction(_: Result, form: FormData): Promise<Resul
       autoPaidMinutes: int(form, "autoPaidMinutes"),
       completeWhenReady: bool(form, "completeWhenReady"),
     },
+    alerts: {
+      enabled: bool(form, "alertsEnabled"),
+      emails: str(form, "alertEmails").split(/[\s,;]+/).map((x) => x.toLowerCase()).filter(Boolean),
+      printerMinutes: int(form, "alertPrinterMinutes"),
+      newOrderMinutes: int(form, "alertNewOrderMinutes"),
+    },
     schedule: { lunchDinnerCutoff: str(form, "lunchDinnerCutoff") },
     printing: { deliveryCopies: int(form, "deliveryCopies"), chimeRepeatSeconds: int(form, "chimeRepeatSeconds") },
     site: {

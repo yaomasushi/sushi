@@ -86,6 +86,12 @@ export default async function ConfigurationPage() {
       </section>
 
       <ActionForm action={saveConfigAction} className="space-y-6">
+        <Section title="Alertes en cas de panne" hint="Pendant les heures d'ouverture, un e-mail prévient si l'imprimante ne répond plus, si une commande attend d'être acceptée ou si des e-mails ou tickets ne partent plus. Un second e-mail confirme quand tout est rétabli. Vérification toutes les 10 minutes.">
+          <Check name="alertsEnabled" label="Envoyer les alertes" on={c.alerts.enabled} />
+          <div><label className="label" htmlFor="ae">Destinataires (en plus des e-mails d'alerte du restaurant)</label><textarea id="ae" name="alertEmails" rows={2} defaultValue={c.alerts.emails.join("\n")} className="input" placeholder="une adresse par ligne" /></div>
+          <div><label className="label" htmlFor="apm">Imprimante muette depuis (minutes)</label><input id="apm" name="alertPrinterMinutes" type="number" min={3} max={120} defaultValue={c.alerts.printerMinutes} className="input" /></div>
+          <div><label className="label" htmlFor="anm">Commande non acceptée depuis (minutes)</label><input id="anm" name="alertNewOrderMinutes" type="number" min={3} max={120} defaultValue={c.alerts.newOrderMinutes} className="input" /></div>
+        </Section>
         <Section title="Commandes">
           <Check name="autoAccept" label="Accepter automatiquement les commandes" on={c.orders.autoAccept} hint="Elles arrivent directement « Acceptées » ; la sonnerie et l'impression fonctionnent toujours." />
           <Check name="acceptToPreparing" label="Accepter = « En préparation » directement" on={c.orders.acceptToPreparing} hint="Une commande acceptée (à la main ou automatiquement) passe tout de suite « En préparation »." />

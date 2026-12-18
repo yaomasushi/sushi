@@ -45,6 +45,14 @@ export const ConfigSchema = z.object({
     /** Une commande « Prête » passe toute seule « En livraison » (livraison) puis « Terminée ». */
     completeWhenReady: z.boolean().default(true),
   }).prefault({}),
+  /** Alertes par e-mail pendant le service (imprimante muette, commandes en attente, envois en échec). */
+  alerts: z.object({
+    enabled: z.boolean().default(true),
+    /** Destinataires en plus des « e-mails d'alerte » du restaurant. */
+    emails: z.array(z.string().email()).max(10).default([]),
+    printerMinutes: z.number().int().min(3).max(120).default(10),
+    newOrderMinutes: z.number().int().min(3).max(120).default(10),
+  }).prefault({}),
   schedule: z.object({
     /** Les plages qui commencent avant cette heure sont « midi », les autres « soir ». */
     lunchDinnerCutoff: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default("16:00"),
