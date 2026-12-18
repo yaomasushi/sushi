@@ -76,6 +76,17 @@ export function OrderActions({
         </details>
       )}
 
+      {canRefund && unpaid && (
+        <div className="rounded-xl border border-neutral-200 p-4">
+          <p className="font-semibold">Rembourser</p>
+          <p className="mt-1 text-sm text-neutral-600">
+            Cette commande n'est pas marquée réglée : on ne peut rembourser que ce qui a été encaissé.
+            Indiquez d'abord le règlement reçu ci-dessus (Espèces, CB…), le remboursement apparaîtra ici.
+            {transitions.includes("CANCELLED") && " Si le client n'a rien payé, annulez plutôt la commande."}
+          </p>
+        </div>
+      )}
+
       {canRefund && refundableCents > 0 && (
         <details className="rounded-xl border border-neutral-200 p-4">
           <summary className="cursor-pointer font-semibold">Rembourser (total ou partiel)</summary>
