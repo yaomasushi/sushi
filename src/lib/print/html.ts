@@ -52,7 +52,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 @media screen { body { background: #ddd; padding: 10px; } .ticket { background: #fff; margin: 0 auto 10px; box-shadow: 0 1px 4px rgba(0,0,0,.2); } }
 @media print { .bar { display: none; } }
 </style></head><body>
-${opts.auto ? "" : '<div class="bar"><button onclick="window.print()">Imprimer</button></div>'}
+${opts.auto ? "" : `<div class="bar"><button onclick="window.close();setTimeout(function(){location.href='/admin/commandes/${esc(order.id)}'},200)">✕ Fermer l'aperçu</button></div>`}
 ${tickets}
 ${opts.auto ? "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},250)})</script>" : ""}
 </body></html>`;

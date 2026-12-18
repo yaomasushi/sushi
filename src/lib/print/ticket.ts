@@ -65,7 +65,7 @@ export function buildTicket(o: FullOrder, copyLabel?: string): Ticket {
     L.push({ kind: "text", text: `NOTE : ${o.notes}`, bold: true });
   }
   L.push({ kind: "rule" });
-  if (o.extrasDiscountCents) L.push({ kind: "pair", left: "Petits plus offerts", right: `-${euros(o.extrasDiscountCents)}` });
+  if (o.extrasDiscountCents) L.push({ kind: "pair", left: "Accompagnements offerts", right: `-${euros(o.extrasDiscountCents)}` });
   if (o.discountCents) L.push({ kind: "pair", left: `Remise ${o.promoCode}`.trim(), right: `-${euros(o.discountCents)}` });
   if (o.loyaltyDiscountCents) L.push({ kind: "pair", left: `Fidélité ${o.loyaltyRewardName}`.trim(), right: `-${euros(o.loyaltyDiscountCents)}` });
   if (o.mode === "DELIVERY") L.push({ kind: "pair", left: "Livraison", right: o.deliveryFeeCents ? euros(o.deliveryFeeCents) : "offerte" });
@@ -280,7 +280,7 @@ export function buildReceipt(o: FullOrder, legal: Legal, duplicate = false): Tic
     L.push({ kind: "item", qty: l.quantity, name: l.name, price: euros(l.totalCents), details: [...(l.variantLabel ? [l.variantLabel] : []), ...opts] });
   }
   L.push({ kind: "rule" });
-  if (o.extrasDiscountCents) L.push({ kind: "pair", left: "Petits plus offerts", right: `-${euros(o.extrasDiscountCents)}` });
+  if (o.extrasDiscountCents) L.push({ kind: "pair", left: "Accompagnements offerts", right: `-${euros(o.extrasDiscountCents)}` });
   if (o.discountCents) L.push({ kind: "pair", left: o.promoCode && o.promoCode !== "REMISE" ? `Remise ${o.promoCode}` : "Remise", right: `-${euros(o.discountCents)}` });
   if (o.loyaltyDiscountCents) L.push({ kind: "pair", left: `Fidélité ${o.loyaltyRewardName}`.trim(), right: `-${euros(o.loyaltyDiscountCents)}` });
   L.push({ kind: "pair", left: "TOTAL TTC", right: euros(o.totalCents), bold: true });
