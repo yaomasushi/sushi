@@ -76,7 +76,12 @@ const config: NextConfig = {
   },
   async redirects() {
     const pairs = [...legacyPages, ...legacyCatalog()];
+    // Ancienne adresse yaomasushi.com → yaoma-sushi.com (adresse principale). Les API restent servies
+    // sur les deux adresses : le poste d'impression du restaurant interroge encore l'ancienne.
+    const oldHost = [{ type: "host" as const, value: "(?:www\\.)?yaomasushi\\.com" }];
     return [
+      { source: "/", has: oldHost, destination: "https://yaoma-sushi.com/", permanent: true },
+      { source: "/:path((?!api/).*)", has: oldHost, destination: "https://yaoma-sushi.com/:path", permanent: true },
       ...pairs.flatMap(([source, destination]) => [
         { source, destination, statusCode: 301 as const },
         ...(source.includes(":") ? [] : [{ source: `${source}/`, destination, statusCode: 301 as const }]),
