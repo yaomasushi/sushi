@@ -14,7 +14,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://api.stripe.com https://api-adresse.data.gouv.fr https://geo.api.gouv.fr",
-  "frame-src https://js.stripe.com https://hooks.stripe.com https://www.google.com",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
