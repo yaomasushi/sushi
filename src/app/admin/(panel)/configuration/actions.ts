@@ -43,6 +43,7 @@ export async function saveConfigAction(_: Result, form: FormData): Promise<Resul
       pendingPaymentMinutes: int(form, "pendingPaymentMinutes"),
       maxLineQuantity: int(form, "maxLineQuantity"),
       autoCompleteMinutes: int(form, "autoCompleteMinutes"),
+      autoPaidMinutes: int(form, "autoPaidMinutes"),
       completeWhenReady: bool(form, "completeWhenReady"),
     },
     schedule: { lunchDinnerCutoff: str(form, "lunchDinnerCutoff") },

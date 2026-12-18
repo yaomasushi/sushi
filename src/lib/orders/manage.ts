@@ -90,7 +90,8 @@ const g = globalThis as unknown as { __ysAutoComplete?: number };
 export async function autoCompleteOrders(now = new Date()): Promise<number> {
   if (g.__ysAutoComplete && now.getTime() - g.__ysAutoComplete < 60_000) return 0;
   g.__ysAutoComplete = now.getTime();
-  const minutes = (await readConfig()).orders.autoCompleteMinutes;
+  const { autoCompleteMinutes: minutes, autoPaidMinutes } = (await readConfig()).orders;
+  await autoMarkPaid(now, autoPaidMinutes).catch((e) => console.error("[auto-réglée]", e));
   if (!minutes) return 0;
   const due = await db.order.findMany({
     where: { status: { in: ["ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] }, source: { not: "IMPORT_WP" }, slotEnd: { lt: new Date(now.getTime() - minutes * 60_000) } },
@@ -107,6 +108,39 @@ export async function autoCompleteOrders(now = new Date()): Promise<number> {
       await tx.orderStatusEvent.create({ data: { orderId: o.id, from: cur.status, to: "COMPLETED", actor: "Système", note: `Terminée automatiquement (${minutes} min après le créneau)` } });
       await onLoyaltyStatus(tx, updated, "COMPLETED");
     }).catch((e) => console.error("[auto-terminer]", o.id, e));
+  }
+  return due.length;
+}
+
+const OFFLINE = ["CASH", "CARD_TERMINAL", "MEAL_VOUCHER_PAPER", "MEAL_VOUCHER_CARD"] as const;
+
+/**
+ * Commandes à régler sur place encore « À encaisser » `minutes` après la fin du créneau :
+ * marquées « Payé » avec le moyen choisi par le client (fenêtre de 48 h : l'arriéré ancien n'est pas touché).
+ */
+async function autoMarkPaid(now: Date, minutes: number): Promise<number> {
+  if (!minutes) return 0;
+  const limit = new Date(now.getTime() - minutes * 60_000);
+  const due = await db.order.findMany({
+    where: {
+      paymentStatus: "UNPAID", paymentMethod: { in: [...OFFLINE] }, source: { not: "IMPORT_WP" },
+      status: { in: ["ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"] },
+      slotEnd: { lt: limit, gte: new Date(limit.getTime() - 48 * 3600_000) },
+    },
+    select: { id: true, paymentMethod: true },
+    take: 200,
+  });
+  for (const o of due) {
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${o.id} FOR UPDATE`;
+      const cur = await tx.order.findUniqueOrThrow({ where: { id: o.id } });
+      if (cur.paymentStatus !== "UNPAID" || cur.status === "CANCELLED") return;
+      const method = cur.paymentMethod as (typeof OFFLINE)[number];
+      await tx.payment.create({ data: { orderId: o.id, method, amountCents: cur.totalCents, status: "SUCCEEDED" } });
+      await tx.order.update({ where: { id: o.id }, data: { paymentStatus: "PAID" } });
+      await audit({ userId: null, actor: "Système", action: "order.payment", entityType: "Order", entityId: o.id,
+        restaurantId: cur.restaurantId, data: { method, amount: cur.totalCents, auto: true, minutes } }, tx);
+    }).catch((e) => console.error("[auto-réglée]", o.id, e));
   }
   return due.length;
 }

@@ -40,6 +40,8 @@ export const ConfigSchema = z.object({
     maxLineQuantity: z.number().int().min(1).max(500).default(50),
     /** Les commandes en cours passent « Terminées » toutes seules N minutes après la fin du créneau (0 = jamais). */
     autoCompleteMinutes: z.number().int().min(0).max(1440).default(30),
+    /** Commandes à régler sur place (espèces, TPE…) marquées « Payé » N minutes après la fin du créneau (0 = jamais). */
+    autoPaidMinutes: z.number().int().min(0).max(1440).default(60),
     /** Une commande « Prête » passe toute seule « En livraison » (livraison) puis « Terminée ». */
     completeWhenReady: z.boolean().default(true),
   }).prefault({}),
