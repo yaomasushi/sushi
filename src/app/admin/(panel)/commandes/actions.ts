@@ -60,7 +60,7 @@ export async function reprint(orderId: string): Promise<Result> {
   try {
     await authorize("orders.print", await orderRestaurant(orderId));
     const n = await queueReprint(orderId);
-    return { ok: n ? `Envoyé à ${n} imprimante(s).` : "Aucune imprimante réseau : utilisez « Imprimer » (navigateur)." };
+    return n ? { ok: "Ticket envoyé à l'imprimante." } : { error: "Aucune imprimante connectée au site : vérifiez Mon restaurant → Imprimantes." };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Erreur." };
   }

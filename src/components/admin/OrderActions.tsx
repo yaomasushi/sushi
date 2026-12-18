@@ -5,7 +5,6 @@ import { cancelAction, markPaid, refundAction, reprint, setOrderStatus } from "@
 import { STATUS_LABELS } from "@/lib/catalog-constants";
 import type { OrderStatus } from "@/lib/order-status";
 import { ActionForm, SubmitButton } from "./forms";
-import { printTicket } from "./live";
 
 export function OrderActions({
   orderId, transitions, canUpdate, canPay, canRefund, unpaid, refundableCents, paper, copies,
@@ -46,9 +45,8 @@ export function OrderActions({
       <div>
         <p className="label">Ticket</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-dark" onClick={() => printTicket(orderId, { paper, copies })}>🖨️ Imprimer ici</button>
+          <button type="button" className="btn-dark" disabled={pending} onClick={() => run(() => reprint(orderId))}>🖨️ Réimprimer le ticket</button>
           <a className="btn-ghost" href={`/admin/commandes/${orderId}/ticket?papier=${paper}&copies=${copies}`} target="_blank" rel="noopener">Aperçu</a>
-          <button type="button" className="btn-ghost" disabled={pending} onClick={() => run(() => reprint(orderId))}>Renvoyer aux imprimantes réseau</button>
         </div>
       </div>
 

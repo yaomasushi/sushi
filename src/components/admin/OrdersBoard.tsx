@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { setOrderStatus } from "@/app/admin/(panel)/commandes/actions";
+import { reprint, setOrderStatus } from "@/app/admin/(panel)/commandes/actions";
 import { MODE_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, STATUS_LABELS } from "@/lib/catalog-constants";
 import { euros } from "@/lib/money";
 import { primaryNext, type OrderStatus } from "@/lib/order-status";
 import type { BoardOrder } from "@/lib/orders/board";
-import { printTicket, useChime, useDevicePref, useLiveOrders } from "./live";
+import { useChime, useLiveOrders } from "./live";
 
 const COLUMNS: { title: string; statuses: OrderStatus[] }[] = [
   { title: "Nouvelles", statuses: ["NEW"] },
@@ -28,18 +28,15 @@ export function OrdersBoard({ restaurantId, canUpdate, defaultPaper, defaultCopi
   chimeRepeatSeconds?: number;
 }) {
   const chime = useChime();
-  const [autoPrint, setAutoPrint] = useDevicePref("ys_autoprint", false);
-  const [paper, setPaper] = useDevicePref("ys_paper", defaultPaper);
-  const [copies, setCopies] = useDevicePref("ys_copies", defaultCopies);
   const [error, setError] = useState("");
+  const [printed, setPrinted] = useState("");
   const [pending, start] = useTransition();
-  const settings = useRef({ autoPrint, paper, copies, chime });
-  settings.current = { autoPrint, paper, copies, chime };
+  const settings = useRef({ chime });
+  settings.current = { chime };
 
   const { orders, connected, reload } = useLiveOrders(restaurantId, {
     onNew: (o) => {
       settings.current.chime.play();
-      if (settings.current.autoPrint) printTicket(o.id, { paper: settings.current.paper, copies: o.mode === "DELIVERY" ? Math.max(deliveryCopies, settings.current.copies) : settings.current.copies });
     },
   });
 
@@ -67,26 +64,6 @@ export function OrdersBoard({ restaurantId, canUpdate, defaultPaper, defaultCopi
         {!chime.enabled ? (
           <button type="button" onClick={chime.enable} className="btn bg-amber-400 text-ink">🔔 Activer le son</button>
         ) : <button type="button" onClick={chime.disable} className="btn-ghost">🔕 Couper le son</button>}
-        <details className="relative">
-          <summary className="btn-ghost cursor-pointer list-none">🖨️ Impression</summary>
-          <div className="absolute right-0 z-20 mt-2 w-72 space-y-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-black/10">
-            <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" className="h-5 w-5" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
-              Imprimer automatiquement les nouvelles commandes
-            </label>
-            <label className="block text-sm">Format
-              <select className="input mt-1" value={paper} onChange={(e) => setPaper(e.target.value)}>
-                <option value="58">Ticket 58 mm</option><option value="80">Ticket 80 mm</option><option value="A4">Feuille A4</option>
-              </select>
-            </label>
-            <label className="block text-sm">Exemplaires (livraison : {deliveryCopies} minimum)
-              <select className="input mt-1" value={copies} onChange={(e) => setCopies(Number(e.target.value))}>
-                <option value={1}>1</option><option value={2}>2 (cuisine + livreur)</option><option value={3}>3</option>
-              </select>
-            </label>
-            <p className="text-xs text-neutral-600">Réglage propre à cet appareil. Pour imprimer sans fenêtre de confirmation, lancez Chrome avec l'option « --kiosk-printing » (voir le guide).</p>
-          </div>
-        </details>
       </div>
       {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 font-semibold text-red-800">{error}</p>}
 
@@ -129,7 +106,7 @@ export function OrdersBoard({ restaurantId, canUpdate, defaultPaper, defaultCopi
                               {STATUS_LABELS[next]} →
                             </button>
                           )}
-                          <button type="button" onClick={() => printTicket(o.id, { paper, copies: o.mode === "DELIVERY" ? Math.max(deliveryCopies, copies) : copies })} className="btn-ghost" aria-label={`Imprimer la commande ${o.dailyNumber}`}>🖨️</button>
+                          <button type="button" disabled={pending} onClick={() => start(async () => { setError(""); const r = await reprint(o.id); if (r?.error) setError(r.error); else { setPrinted(o.id); setTimeout(() => setPrinted(""), 3000); } })} className="btn-ghost" aria-label={`Réimprimer le ticket de la commande ${o.dailyNumber}`} title="Réimprimer le ticket">{printed === o.id ? "✓" : "🖨️"}</button>
                           <Link href={`/admin/commandes/${o.id}`} className="btn-ghost">Détail</Link>
                           {canUpdate && o.status === "NEW" && (
                             <button type="button" disabled={pending} className="btn-ghost text-red-700" onClick={() => {
