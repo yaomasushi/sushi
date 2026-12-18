@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { OrderMenu } from "@/components/order/OrderMenu";
+import { OrderMenu, type LastOrder } from "@/components/order/OrderMenu";
+import { PreorderBanner } from "@/components/site/PreorderBanner";
+import { getCustomer } from "@/lib/auth/session";
+import { upcomingClosure } from "@/lib/closures";
+import { db } from "@/lib/db";
+import type { OrderLineOption } from "@/lib/orders/load";
+import { formatDateTime } from "@/lib/time";
 import { translateMenu } from "@/i18n/content";
 import { getI18n } from "@/i18n/server";
 import { getConfig } from "@/lib/config";
+import { money } from "@/lib/money";
 import { currentOffers, loadMenu } from "@/lib/menu";
 import { getPublicRestaurant, getSiteSettings, listRestaurants } from "@/lib/restaurants";
 import { appUrl, JsonLd } from "@/lib/seo";
@@ -32,6 +39,24 @@ export default async function OrderPage({ params }: Props) {
   const { menu, translated } = locale === defaultLocale ? { menu: original, translated: false } : await translateMenu(original, locale);
   const { stripePublishableKey: _pk, ...publicRestaurant } = restaurant;
 
+  // Client connecté : sa dernière commande dans ce restaurant (« Recommander ma dernière commande »).
+  const customer = await getCustomer();
+  const last = customer ? await db.order.findFirst({
+    where: { customerId: customer.id, restaurantId: restaurant.id, status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
+    orderBy: { placedAt: "desc" }, include: { lines: true },
+  }) : null;
+  const lastOrder: LastOrder | null = last ? {
+    date: formatDateTime(last.placedAt).split(" ")[0] ?? "",
+    totalCents: last.totalCents,
+    summary: last.lines.map((l) => `${l.quantity}× ${l.name}`).join(", "),
+    lines: last.lines.filter((l) => l.productId).map((l) => ({
+      productId: l.productId!, variantId: l.variantId, quantity: l.quantity,
+      optionIds: (l.options as unknown as OrderLineOption[]).map((x) => x.id).filter((x): x is string => !!x),
+    })),
+  } : null;
+  const closure = restaurant.paused ? null : upcomingClosure(restaurant.closures);
+  const featuredOffer = offers.find((o) => o.featured && o.preorderDiscountCents > 0);
+
   // Données structurées « Menu » (référencement).
   const jsonLd = {
     "@context": "https://schema.org",
@@ -59,7 +84,9 @@ export default async function OrderPage({ params }: Props) {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <OrderMenu restaurant={publicRestaurant} categories={menu.categories} products={menu.products} extrasLabel={settings.extrasLabel} multiRestaurant={all.length > 1} badges={config.catalog.badges}
+      {closure && <PreorderBanner closure={closure} reason={closure.reason}
+        extra={featuredOffer ? `${featuredOffer.title} : ${money(featuredOffer.preorderDiscountCents)} de remise en précommande.` : ""} />}
+      <OrderMenu lastOrder={lastOrder} restaurant={publicRestaurant} categories={menu.categories} products={menu.products} extrasLabel={settings.extrasLabel} multiRestaurant={all.length > 1} badges={config.catalog.badges}
         searchExamples={config.site.searchPlaceholder} extrasHint={config.site.extrasHint}
         upsell={{ title: config.site.upsellTitle, hint: config.site.upsellHint, categories: config.site.upsellCategories }} translated={translated} offers={offers} />
     </>

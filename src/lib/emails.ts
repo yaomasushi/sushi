@@ -13,6 +13,8 @@ export interface MailContext {
   locale: string;
   /** Nom de l'enseigne (Réglages) : en-tête et objets des e-mails. */
   brand: string;
+  /** Lien « Laisser un avis Google » (Configuration) : proposé quand la commande est terminée. */
+  reviewUrl?: string;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -96,7 +98,7 @@ ${button(url, t("email.openOrder"), true)}`);
   return { subject: `${t("email.newOrder", { n: o.dailyNumber, mode })} — ${slotRange(o.slotStart, o.slotEnd)} — ${euros(o.totalCents)}`, html, text };
 }
 
-const STATUS_MESSAGES = new Set(["ACCEPTED", "READY", "OUT_FOR_DELIVERY", "CANCELLED"]);
+const STATUS_MESSAGES = new Set(["ACCEPTED", "READY", "OUT_FOR_DELIVERY", "CANCELLED", "COMPLETED"]);
 
 export function customerStatusChange(o: FullOrder, c: MailContext) {
   const { t } = c;
@@ -105,6 +107,7 @@ export function customerStatusChange(o: FullOrder, c: MailContext) {
   const url = `${appUrl()}/commande/${o.trackingToken}`;
   const html = layout(c, t("email.subjectStatus", { n: o.dailyNumber, status }), `<p style="font-size:16px">${esc(msg)}</p>
 ${o.status === "CANCELLED" && o.cancelReason ? `<p>${esc(t("track.reason", { reason: o.cancelReason }))}</p>` : ""}
+${o.status === "COMPLETED" && c.reviewUrl ? `<p style="font-size:15px">${esc(t("email.reviewText"))}</p>${button(c.reviewUrl, t("email.reviewButton"))}` : ""}
 <p><a href="${url}">${esc(t("email.viewOrder"))}</a> · ${esc(o.restaurant.phones.join(" / "))}</p>`);
   return { subject: t("email.subjectStatus", { n: o.dailyNumber, status }), html, text: `${msg}\n${url}` };
 }

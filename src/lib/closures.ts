@@ -21,3 +21,9 @@ export function closureLabel(c: ClosureLike): string {
   }
   return `Du ${day(c.startDate)}${st ? ` à partir de ${hour(st)}` : ""} au ${day(c.endDate)}${et ? ` jusqu'à ${hour(et)}` : " inclus"}`;
 }
+
+/** Prochaine fermeture qui commence dans les `days` jours (bandeau « pensez à précommander »). */
+export function upcomingClosure<T extends ClosureLike>(closures: T[], days = 10, now = new Date()): T | null {
+  const soon = new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  return closures.find((c) => c.startDate <= soon) ?? null;
+}

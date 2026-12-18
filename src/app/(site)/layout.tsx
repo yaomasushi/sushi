@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import { StatsBeacon } from "@/components/site/StatsBeacon";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
 import { getConfig } from "@/lib/config";
@@ -57,6 +58,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <SiteHeader brand={settings.brandName} phone={restaurant?.phones[0]} country={country} showAccount={config.customers.accountsEnabled}
           loyalty={config.loyalty.enabled && config.customers.accountsEnabled} multiRestaurant={list.length > 1} t={t} locale={locale} languages={languages} />
         <main id="contenu" className="flex-1">{children}</main>
+        <StatsBeacon />
         <SiteFooter brand={settings.brandName} restaurant={restaurant} restaurants={list} country={country} showAccount={config.customers.accountsEnabled} loyalty={config.loyalty.enabled && config.customers.accountsEnabled} t={t} locale={locale}
           options={{ text: config.site.footerText, facebookUrl: config.site.facebookUrl, instagramUrl: config.site.instagramUrl, googleReviewUrl: config.site.googleReviewUrl }} />
       </div>

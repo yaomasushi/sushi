@@ -12,7 +12,24 @@ import { money } from "@/lib/money";
 import { CartPanel } from "./CartPanel";
 import { useCart } from "./cart-store";
 import { ProductDialog } from "./ProductDialog";
+import { ReorderButton } from "./ReorderButton";
 import type { ClientCategory, ClientProduct, ClientRestaurant } from "./types";
+
+/** Filtres de la carte : sans allergène = allergènes renseignés et absents (« NONE » = aucun). */
+const FILTERS: { id: string; key: string; test: (p: ClientProduct) => boolean }[] = [
+  { id: "veg", key: "filter.vegetarian", test: (p) => p.badges.includes("VEGETARIAN") || p.badges.includes("VEGAN") },
+  { id: "nofish", key: "filter.noFish", test: (p) => p.allergens.length > 0 && !p.allergens.some((a) => ["FISH", "CRUSTACEANS", "MOLLUSCS"].includes(a)) },
+  { id: "nogluten", key: "filter.noGluten", test: (p) => p.allergens.length > 0 && !p.allergens.includes("GLUTEN") },
+  { id: "nomilk", key: "filter.noMilk", test: (p) => p.allergens.length > 0 && !p.allergens.includes("MILK") },
+  { id: "spicy", key: "filter.spicy", test: (p) => p.badges.includes("SPICY") },
+];
+
+export interface LastOrder {
+  date: string;
+  totalCents: number;
+  summary: string;
+  lines: { productId: string; variantId: string | null; optionIds: string[]; quantity: number }[];
+}
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -28,7 +45,10 @@ export function OrderMenu({
   upsell,
   translated = false,
   offers = [],
+  lastOrder = null,
 }: {
+  /** Dernière commande du client connecté dans ce restaurant (« Recommander »). */
+  lastOrder?: LastOrder | null;
   offers?: CurrentOffer[];
   badges: BadgeDef[];
   searchExamples?: string;
@@ -57,7 +77,7 @@ export function OrderMenu({
     [categories, byId],
   );
   const treats = useMemo(
-    () => [...new Set(categories.filter((c) => c.kind !== "EXTRAS" && upsell?.categories.includes(c.slug)).flatMap((c) => c.productIds))]
+    () => [...new Set((upsell?.categories ?? []).flatMap((slug) => categories.find((c) => c.slug === slug && c.kind !== "EXTRAS")?.productIds ?? []))]
       .map((id) => byId.get(id)!).filter(Boolean),
     [categories, byId, upsell],
   );
@@ -93,11 +113,18 @@ export function OrderMenu({
     barRef.current?.querySelector(`[data-chip="${active}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [active]);
 
+  const [filters, setFilters] = useState<string[]>([]);
+  const menuIds = useMemo(() => new Set(categories.filter((c) => c.kind !== "EXTRAS").flatMap((c) => c.productIds)), [categories]);
+  const available = useMemo(() => FILTERS.filter((f) => products.some((p) => menuIds.has(p.id) && f.test(p))), [products, menuIds]);
+  const passes = useMemo(() => {
+    const active = FILTERS.filter((f) => filters.includes(f.id));
+    return (p: ClientProduct) => active.every((f) => f.test(p));
+  }, [filters]);
   const results = useMemo(() => {
     const q = normalize(query.trim());
-    if (q.length < 2) return null;
-    return products.filter((p) => normalize(`${p.name} ${p.shortDescription}`).includes(q));
-  }, [query, products]);
+    if (q.length < 2 && !filters.length) return null;
+    return products.filter((p) => menuIds.has(p.id) && passes(p) && (q.length < 2 || normalize(`${p.name} ${p.shortDescription}`).includes(q)));
+  }, [query, products, filters, passes, menuIds]);
 
   const count = cart.items.reduce((s, i) => s + i.quantity, 0);
   const notify = (msg: string) => {
@@ -162,6 +189,15 @@ export function OrderMenu({
             {multiRestaurant && <a href="/commander?choisir=1" className="ms-2 text-sm font-semibold underline">{t("menu.change")}</a>}
           </p>
           {translated && <p className="mt-1 text-xs text-neutral-500">{t("menu.translated")}</p>}
+          {lastOrder && lastOrder.lines.length > 0 && !restaurant.paused && (
+            <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-line">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{t("reorder.title")} · {lastOrder.date} · {money(lastOrder.totalCents)}</p>
+                <p className="line-clamp-2 text-sm text-muted">{lastOrder.summary}</p>
+              </div>
+              <ReorderButton slug={restaurant.slug} lines={lastOrder.lines} className="btn-primary min-h-11 px-5" label={t("reorder.button")} />
+            </div>
+          )}
           <OffersStrip offers={offers} cta="Ajouter au panier" onPick={(o) => {
             // Plateau de l'offre : une seule ligne au panier, contenu figé (on ne compose pas l'offre).
             const p = o.bundleId ? byId.get(o.bundleId) : undefined;
@@ -181,6 +217,20 @@ export function OrderMenu({
         <div className="sticky top-16 z-30 -mx-4 border-b border-line/70 bg-paper/95 px-4 pb-3 pt-3 backdrop-blur sm:top-[4.5rem] sm:-mx-6 sm:px-6">
           <label className="sr-only" htmlFor="menu-search">{t("menu.searchLabel")}</label>
           <input id="menu-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchExamples ? t("menu.searchPlaceholder", { examples: searchExamples }) : t("menu.searchLabel")} className="input mb-2" />
+          {available.length > 0 && (
+            <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" role="group" aria-label={t("filter.label")}>
+              {available.map((f) => {
+                const on = filters.includes(f.id);
+                return (
+                  <button key={f.id} type="button" aria-pressed={on} onClick={() => setFilters((x) => (on ? x.filter((y) => y !== f.id) : [...x, f.id]))}
+                    className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition ${on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-char hover:border-char/40"}`}>
+                    {on ? "✓ " : ""}{t(f.key as "filter.vegetarian")}
+                  </button>
+                );
+              })}
+              {filters.length > 0 && <button type="button" onClick={() => setFilters([])} className="shrink-0 px-2 text-sm underline">{t("filter.clear")}</button>}
+            </div>
+          )}
           {!results && (
             <div ref={barRef} className="no-scrollbar flex gap-2 overflow-x-auto" role="navigation" aria-label={t("menu.categories")}>
               {categories.map((c) => (
@@ -196,6 +246,7 @@ export function OrderMenu({
         {results ? (
           <section className="py-4" aria-live="polite">
             <h2 className="mb-3 text-3xl">{t("menu.results", { n: results.length })}</h2>
+            {filters.some((x) => x.startsWith("no")) && <p className="mb-3 text-sm text-muted">{t("filter.allergenNote")}</p>}
             <ul className="grid gap-3 md:grid-cols-2">{results.map(card)}</ul>
           </section>
         ) : (

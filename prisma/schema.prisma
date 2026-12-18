@@ -934,3 +934,29 @@ model Offer {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
+
+/// Statistiques de visite (sans cookie) : pages vues par jour et par page.
+model StatPage {
+  date  String // AAAA-MM-JJ (heure de Paris)
+  path  String
+  views Int    @default(0)
+
+  @@id([date, path])
+}
+
+/// Visiteurs uniques du jour : empreinte anonyme (IP + navigateur + jour + secret), jamais l'IP.
+model StatVisitor {
+  date String
+  hash String
+
+  @@id([date, hash])
+}
+
+/// Provenance des visites (Google, Facebook, direct…) par jour.
+model StatSource {
+  date   String
+  source String
+  visits Int    @default(0)
+
+  @@id([date, source])
+}

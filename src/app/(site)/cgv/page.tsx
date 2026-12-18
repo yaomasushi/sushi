@@ -57,7 +57,7 @@ export default async function Cgv() {
       <p>Toute réclamation doit être faite au plus vite, de préférence le jour même, par téléphone ou par e-mail (<V v={s.contactEmail} />), avec le numéro de commande. En cas de produit manquant ou non conforme, un remboursement ou un avoir est proposé.</p>
 
       <h2>{l.enabled ? "14" : "13"}. Médiation de la consommation</h2>
-      <p>Conformément aux articles L611-1 et suivants du Code de la consommation, en cas de litige non résolu avec notre service client, le client peut recourir gratuitement à un médiateur de la consommation : <V /> (nom, site internet et adresse du médiateur auquel l&apos;entreprise adhère). Le client peut également utiliser la plateforme européenne de règlement en ligne des litiges : ec.europa.eu/consumers/odr.</p>
+      <p>Conformément aux articles L611-1 et suivants du Code de la consommation, en cas de litige non résolu avec notre service client, le client peut recourir gratuitement au médiateur de la consommation auquel l&apos;entreprise adhère : <V v={config.site.mediator} />.</p>
 
       <h2>{l.enabled ? "15" : "14"}. Données personnelles</h2>
       <p>Voir la <a href="/confidentialite" className="underline">politique de confidentialité</a> et la <a href="/cookies" className="underline">politique cookies</a>.</p>

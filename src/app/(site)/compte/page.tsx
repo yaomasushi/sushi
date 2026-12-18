@@ -66,6 +66,23 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <form action={customerLogoutAction}><button className="btn-ghost">{t("account.logout")}</button></form>
       </div>
 
+      {(() => {
+        const last = orders.find((o) => o.status !== "CANCELLED");
+        const lines = last ? last.lines.filter((l) => l.productId).map((l) => ({
+          productId: l.productId!, variantId: l.variantId, quantity: l.quantity,
+          optionIds: (l.options as unknown as OrderLineOption[]).map((x) => x.id).filter((x): x is string => !!x),
+        })) : [];
+        return last && lines.length > 0 ? (
+          <section className="card flex flex-wrap items-center gap-4 p-5">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-3xl">{t("reorder.title")}</h2>
+              <p className="mt-1 text-sm text-neutral-600">{formatDateTime(last.placedAt)} · {euros(last.totalCents)} · {last.lines.map((l) => `${l.quantity}× ${l.name}`).join(", ")}</p>
+            </div>
+            <ReorderButton slug={last.restaurant.slug} lines={lines} className="btn-primary text-lg" label={t("reorder.button")} />
+          </section>
+        ) : null;
+      })()}
+
       <LoyaltyCard customerId={c.id} t={t} />
 
       <section className="card p-5">

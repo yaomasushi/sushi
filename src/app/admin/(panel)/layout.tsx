@@ -25,6 +25,7 @@ const NAV: { href: string; label: string; perm?: Permission; icon: string }[] = 
   { href: "/admin/fidelite", label: "Fidélité", perm: "promos.edit", icon: "⭐" },
   { href: "/admin/restaurant", label: "Mon restaurant", perm: "restaurant.settings", icon: "⚙️" },
   { href: "/admin/compta", label: "Comptabilité", perm: "accounting.view", icon: "📊" },
+  { href: "/admin/statistiques", label: "Statistiques", perm: "accounting.view", icon: "📈" },
   { href: "/admin/utilisateurs", label: "Utilisateurs", perm: "users.manage", icon: "👥" },
   { href: "/admin/journal", label: "Journal", perm: "audit.view", icon: "📜" },
   { href: "/admin/configuration", label: "Configuration", perm: "tech.config", icon: "🎛️" },

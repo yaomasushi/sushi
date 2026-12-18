@@ -33,7 +33,9 @@ export default async function TrackingPage({ params, searchParams }: { params: P
   if (!o) notFound();
 
   // Fidélité : points gagnés (commande remise) ou à gagner, et récompense utilisée.
-  const loyaltySettings = (await readConfig()).loyalty;
+  const cfg = await readConfig();
+  const loyaltySettings = cfg.loyalty;
+  const reviewUrl = cfg.site.googleReviewUrl;
   let loyaltyLine = "";
   if (o.customerId && loyaltySettings.enabled && o.source !== "IMPORT_WP" && o.status !== "CANCELLED") {
     const earned = (await db.loyaltyTransaction.aggregate({ where: { orderId: o.id, kind: "EARN" }, _sum: { points: true } }))._sum.points ?? 0;
@@ -116,6 +118,16 @@ export default async function TrackingPage({ params, searchParams }: { params: P
           <p className="mt-3 text-sm text-neutral-700">{t("track.pickupAt", { address: `${o.restaurant.name}, ${o.restaurant.street}, ${o.restaurant.postalCode} ${o.restaurant.city}` })}</p>
         )}
       </section>
+
+      {o.status === "COMPLETED" && reviewUrl && (
+        <section className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-line">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-2xl">{t("track.reviewTitle")} <span aria-hidden className="text-gold">★★★★★</span></h2>
+            <p className="mt-1 text-sm text-neutral-700">{t("track.reviewText")}</p>
+          </div>
+          <a href={reviewUrl} target="_blank" rel="noopener" className="btn-primary">{t("email.reviewButton")}</a>
+        </section>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-3">
         {o.restaurant.phones[0] && <a href={telHref(o.restaurant.phones[0])} className="btn-ghost">{t("track.call")}</a>}

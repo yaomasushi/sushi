@@ -31,7 +31,7 @@ const handlers: Record<JobType, JobHandler> = {
     // Client : langue de sa commande. Restaurant : langue par défaut du site.
     const [settings, config] = await Promise.all([db.siteSettings.findUnique({ where: { id: 1 }, select: { brandName: true } }), readConfig()]);
     const locale = kind === "restaurantNewOrder" ? config.region.defaultLocale : order.locale || config.region.defaultLocale;
-    const ctx = { t: await getT(locale), locale, brand: settings?.brandName ?? "" };
+    const ctx = { t: await getT(locale), locale, brand: settings?.brandName ?? "", reviewUrl: config.site.googleReviewUrl };
     const mail = kind === "customerConfirmation" ? customerConfirmation(order, ctx)
       : kind === "restaurantNewOrder" ? restaurantNewOrder(order, ctx)
       // Statut au moment du changement (la commande a pu avancer depuis, ex. « En livraison » puis « Terminée »).

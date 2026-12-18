@@ -57,6 +57,7 @@ export async function saveConfigAction(_: Result, form: FormData): Promise<Resul
       facebookUrl: str(form, "facebookUrl"),
       instagramUrl: str(form, "instagramUrl"),
       googleReviewUrl: str(form, "googleReviewUrl"),
+      mediator: str(form, "mediator"),
       ...(has("cuisine") ? {
         cuisine: str(form, "cuisine"), extrasHint: str(form, "extrasHint"),
         upsellTitle: str(form, "upsellTitle"), upsellHint: str(form, "upsellHint"),

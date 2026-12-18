@@ -5,7 +5,8 @@ import { useI18n } from "@/i18n/client";
 import { itemKey, useCart } from "./cart-store";
 
 /** « Commander à nouveau » : remet les mêmes produits dans le panier (prix et disponibilités actuels). */
-export function ReorderButton({ slug, lines, className = "btn-primary" }: {
+export function ReorderButton({ slug, lines, className = "btn-primary", label }: {
+  label?: string;
   slug: string;
   lines: { productId: string; variantId: string | null; optionIds: string[]; quantity: number }[];
   className?: string;
@@ -23,7 +24,7 @@ export function ReorderButton({ slug, lines, className = "btn-primary" }: {
         router.push(`/commander/${slug}/valider`);
       }}
     >
-      {t("track.reorder")}
+      {label ?? t("track.reorder")}
     </button>
   );
 }

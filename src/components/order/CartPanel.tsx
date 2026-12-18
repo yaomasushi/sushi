@@ -57,7 +57,7 @@ export function CartPanel({
   }, [items, products, restaurantId]);
   const inCart = new Set(items.map((i) => i.productId));
   const suggestions = extras.filter((p) => !inCart.has(p.id) && !p.outOfStock && p.variants.length === 0);
-  const treatList = treats.filter((p) => !inCart.has(p.id) && !p.outOfStock).slice(0, 6);
+  const treatList = treats.filter((p) => !inCart.has(p.id) && !p.outOfStock).slice(0, 12);
   const count = items.reduce((s, i) => s + i.quantity, 0);
 
   return (

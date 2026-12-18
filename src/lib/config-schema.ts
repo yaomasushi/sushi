@@ -63,6 +63,8 @@ export const ConfigSchema = z.object({
     facebookUrl: z.union([z.literal(""), z.string().url()]).default(""),
     instagramUrl: z.union([z.literal(""), z.string().url()]).default(""),
     googleReviewUrl: z.union([z.literal(""), z.string().url()]).default(""),
+    /** Médiateur de la consommation (CGV) : nom, site internet et adresse. */
+    mediator: z.string().max(300).default(""),
     /** Type de cuisine (référencement Google, ex. « Japonaise », « Pizzeria », « Burger »). */
     cuisine: z.string().max(60).default("Japonaise"),
     /** Texte d'aide sous les accompagnements (sauces, baguettes…) dans le panier. */

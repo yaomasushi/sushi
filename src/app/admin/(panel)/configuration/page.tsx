@@ -122,6 +122,8 @@ export default async function ConfigurationPage() {
           <div><label className="label" htmlFor="fb">Page Facebook</label><input id="fb" name="facebookUrl" type="url" defaultValue={c.site.facebookUrl} className="input" placeholder="https://facebook.com/…" /></div>
           <div><label className="label" htmlFor="ig">Instagram</label><input id="ig" name="instagramUrl" type="url" defaultValue={c.site.instagramUrl} className="input" placeholder="https://instagram.com/…" /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="gr">Lien « Laisser un avis Google »</label><input id="gr" name="googleReviewUrl" type="url" defaultValue={c.site.googleReviewUrl} className="input" /></div>
+          <div className="sm:col-span-2"><label className="label" htmlFor="med">Médiateur de la consommation (nom, site internet, adresse)</label><input id="med" name="mediator" maxLength={300} defaultValue={c.site.mediator} className="input" placeholder="Nom du médiateur — site internet — adresse" />
+            <p className="mt-1 text-xs text-neutral-600">Obligatoire (CGV) : le médiateur auquel l&apos;entreprise a adhéré.</p></div>
           <div><label className="label" htmlFor="cu">Type de cuisine (ex. Japonaise, Italienne, Burger)</label><input id="cu" name="cuisine" maxLength={60} defaultValue={c.site.cuisine} className="input" />
             <p className="mt-1 text-xs text-neutral-600">Affiché sur l'accueil (« Cuisine japonaise · Cucuron ») et transmis à Google.</p></div>
           <div><label className="label" htmlFor="sp">Exemples dans la recherche du menu</label><input id="sp" name="searchPlaceholder" maxLength={80} defaultValue={c.site.searchPlaceholder} className="input" /></div>

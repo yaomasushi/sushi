@@ -3,6 +3,7 @@ import { IconArrow, IconBag, IconCalendar, IconClock, IconFlame, IconLeaf, IconP
 import { FeaturedOffer } from "@/components/site/FeaturedOffer";
 import { OffersStrip } from "@/components/site/OffersStrip";
 import { PreorderBanner } from "@/components/site/PreorderBanner";
+import { upcomingClosure } from "@/lib/closures";
 import { ProductCard } from "@/components/site/ProductCard";
 import { currentOffers } from "@/lib/menu";
 import { CtaBand, FaqList, SectionHeading } from "@/components/site/Sections";
@@ -47,8 +48,7 @@ export default async function HomePage() {
   const featured = homeOffers.find((o) => o.featured && o.bundleId) ?? null;
   const offers = homeOffers.filter((o) => o !== featured && o.showOnHome);
   // Fermeture exceptionnelle dans les 10 prochains jours : bandeau « précommandez ».
-  const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
-  const nextClosure = main && !main.paused ? main.closures.find((x) => x.startDate <= soon) ?? null : null;
+  const nextClosure = main && !main.paused ? upcomingClosure(main.closures) : null;
   const preorderExtra = featured && featured.preorderDiscountCents > 0
     ? `${featured.title} : ${money(featured.preorderDiscountCents)} de remise en précommande.` : "";
 
