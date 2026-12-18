@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import Link from "next/link";
 import { adminContext } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -67,8 +68,10 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <h1 className="text-5xl">Configuration</h1>
+      <ConfigTabs active="/admin/statistiques" />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-5xl">Statistiques</h1>
+        <h2 className="mr-auto text-3xl">Statistiques</h2>
         <div className="flex gap-2" role="group" aria-label="Période">
           {[7, 30, 90].map((d) => (
             <Link key={d} href={`/admin/statistiques?jours=${d}`} aria-current={d === days ? "true" : undefined}

@@ -6,6 +6,7 @@ import { can, ROLE_LABELS, type Permission } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/restaurants";
 import { logoutAction } from "../(auth)/actions";
 import { switchRestaurantAction } from "./actions";
+import { CONFIG_TABS } from "@/components/admin/ConfigTabs";
 import { NewOrderAlert } from "@/components/admin/NewOrderAlert";
 
 export const metadata: Metadata = { title: { default: "Back-office", template: "%s · Back-office" }, robots: { index: false, follow: false }, manifest: "/admin/app.webmanifest" };
@@ -13,27 +14,28 @@ export const dynamic = "force-dynamic";
 
 const NAV: { href: string; label: string; perm?: Permission; icon: string }[] = [
   { href: "/admin", label: "Accueil", icon: "🏠" },
-  { href: "/admin/caisse", label: "Caisse", perm: "pos.sell", icon: "💶" },
   { href: "/admin/commandes", label: "Commandes en cours", perm: "orders.view", icon: "🛎️" },
   { href: "/admin/commandes/historique", label: "Historique", perm: "orders.view", icon: "🗂️" },
   { href: "/admin/clients", label: "Clients", perm: "customers.view", icon: "👤" },
-  { href: "/admin/cuisine", label: "Écran cuisine", perm: "orders.view", icon: "👨‍🍳" },
   { href: "/admin/menu", label: "Menu & ruptures", perm: "stock.toggle", icon: "📋" },
   { href: "/admin/offres", label: "Offres", perm: "promos.edit", icon: "🎁" },
   { href: "/admin/promos", label: "Codes promo", perm: "promos.edit", icon: "🏷️" },
   { href: "/admin/fidelite", label: "Fidélité", perm: "promos.edit", icon: "⭐" },
   { href: "/admin/restaurant", label: "Mon restaurant", perm: "restaurant.settings", icon: "⚙️" },
   { href: "/admin/compta", label: "Comptabilité", perm: "accounting.view", icon: "📊" },
-  { href: "/admin/statistiques", label: "Statistiques", perm: "accounting.view", icon: "📈" },
-  { href: "/admin/utilisateurs", label: "Utilisateurs", perm: "users.manage", icon: "👥" },
-  { href: "/admin/journal", label: "Journal", perm: "audit.view", icon: "📜" },
   { href: "/admin/configuration", label: "Configuration", perm: "tech.config", icon: "🎛️" },
+  { href: "/admin/caisse", label: "Caisse", perm: "pos.sell", icon: "💶" },
+  { href: "/admin/cuisine", label: "Écran cuisine", perm: "orders.view", icon: "👨‍🍳" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { staff, restaurants, current } = await adminContext();
   const brand = (await getSiteSettings()).brandName;
-  const items = NAV.filter((n) => !n.perm || can(staff.actor, n.perm, current?.id));
+  // « Configuration » : visible dès qu'un de ses onglets est permis, et mène au premier onglet autorisé.
+  const configTab = CONFIG_TABS.find((t) => can(staff.actor, t.perm, current?.id));
+  const items = NAV.flatMap((n) => n.href === "/admin/configuration"
+    ? (configTab ? [{ ...n, href: configTab.href }] : [])
+    : !n.perm || can(staff.actor, n.perm, current?.id) ? [n] : []);
 
   const nav = (
     <nav aria-label="Back-office" className="grid gap-1">

@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import Link from "next/link";
 import { adminContext } from "@/lib/admin";
 import { verifyAuditChain } from "@/lib/audit";
@@ -36,7 +37,9 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <h1 className="text-5xl">Journal des actions</h1>
+      <h1 className="text-5xl">Configuration</h1>
+      <ConfigTabs active="/admin/journal" />
+      <h2 className="text-3xl">Journal des actions</h2>
       <p className="text-neutral-700">Chaque action est horodatée et chaînée à la précédente par une empreinte : toute modification a posteriori serait détectée.</p>
       <div className="flex flex-wrap gap-3">
         <form className="flex gap-2"><input name="q" defaultValue={q} placeholder="Action, personne, n°…" className="input" /><button className="btn-dark">Rechercher</button></form>

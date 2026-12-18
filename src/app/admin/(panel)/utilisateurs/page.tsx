@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
@@ -87,7 +88,9 @@ export default async function UsersPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-5xl">Utilisateurs</h1>
+      <h1 className="text-5xl">Configuration</h1>
+      <ConfigTabs active="/admin/utilisateurs" />
+      <h2 className="text-3xl">Utilisateurs</h2>
       <div className="card p-5 text-sm text-neutral-700">
         <p><strong>Propriétaire</strong> : tout (restaurants, menu, compta, utilisateurs). <strong>Gérant</strong> : ses restaurants (menu, horaires, commandes, compta). <strong>Employé</strong> : commandes et ruptures de son restaurant.</p>
         <p className="mt-1">La double authentification est obligatoire pour le propriétaire.</p>
