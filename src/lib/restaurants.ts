@@ -37,7 +37,7 @@ export const getPublicRestaurant = cache(async (slug: string) => {
     pausedUntil: isPaused(r, now) ? r.ordersPausedUntil : null,
     openNow: isOpenAt(now, r.openingHours, r.closures, r.timezone),
     hours: r.openingHours.map((h) => ({ weekday: h.weekday, opens: h.opens, closes: h.closes, period: h.period })),
-    closures: r.closures.map((c) => ({ startDate: c.startDate, endDate: c.endDate, reason: c.reason })),
+    closures: r.closures.map((c) => ({ startDate: c.startDate, endDate: c.endDate, startTime: c.startTime, endTime: c.endTime, reason: c.reason })),
     zones: r.zones.map((z) => ({
       id: z.id, name: z.name, active: z.active, minLunchCents: z.minLunchCents, minDinnerCents: z.minDinnerCents,
       feeCents: z.feeCents, freeFromCents: z.freeFromCents, etaMinutes: z.etaMinutes,

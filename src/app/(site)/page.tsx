@@ -2,6 +2,7 @@ import Link from "next/link";
 import { IconArrow, IconBag, IconCalendar, IconClock, IconFlame, IconLeaf, IconPin, IconScooter, IconShield, IconTable } from "@/components/site/icons";
 import { FeaturedOffer } from "@/components/site/FeaturedOffer";
 import { OffersStrip } from "@/components/site/OffersStrip";
+import { PreorderBanner } from "@/components/site/PreorderBanner";
 import { ProductCard } from "@/components/site/ProductCard";
 import { currentOffers } from "@/lib/menu";
 import { CtaBand, FaqList, SectionHeading } from "@/components/site/Sections";
@@ -45,6 +46,11 @@ export default async function HomePage() {
   // Offre « en une » : remplace la présentation du restaurant en haut de l'accueil.
   const featured = homeOffers.find((o) => o.featured && o.bundleId) ?? null;
   const offers = homeOffers.filter((o) => o !== featured && o.showOnHome);
+  // Fermeture exceptionnelle dans les 10 prochains jours : bandeau « précommandez ».
+  const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  const nextClosure = main && !main.paused ? main.closures.find((x) => x.startDate <= soon) ?? null : null;
+  const preorderExtra = featured && featured.preorderDiscountCents > 0
+    ? `${featured.title} : ${money(featured.preorderDiscountCents)} de remise en précommande.` : "";
 
   const services = [
     { key: "PICKUP", icon: IconBag, title: t("home.pickup"), text: t("home.pickupText"), href: "/commander" },
@@ -74,6 +80,10 @@ export default async function HomePage() {
       <JsonLd data={websiteJsonLd({ brand, description: config.site.seoDescription, sameAs: [config.site.facebookUrl, config.site.instagramUrl] })} />
       {all.map((r) => <JsonLd key={r.id} data={restaurantJsonLd(r, { image: hero?.src, cuisine: config.site.cuisine, country })} />)}
       <JsonLd data={faqJsonLd(faq)} />
+
+      {nextClosure && main && (
+        <PreorderBanner closure={nextClosure} reason={nextClosure.reason} orderHref={`/commander/${main.slug}`} extra={preorderExtra} />
+      )}
 
       {featured && main && !main.paused && (
         <FeaturedOffer offer={featured} brandLine={`${brand} · ${main.city}`} orderHref={`/commander/${main.slug}#cat-offres`} menuHref={`/commander/${main.slug}`}

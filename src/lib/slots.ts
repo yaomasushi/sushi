@@ -1,4 +1,4 @@
-import { addDays, hhmmOf, localDate, localWeekday, minutesOf, zonedTime } from "./time";
+import { addDays, hhmmOf, localDate, localHHMM, localWeekday, minutesOf, zonedTime } from "./time";
 
 /**
  * Créneaux de retrait / livraison.
@@ -23,6 +23,10 @@ export interface OpeningRange {
 export interface Closure {
   startDate: string; // AAAA-MM-JJ inclus
   endDate: string;
+  /** Début le premier jour (HH:MM) ; vide = dès le matin. */
+  startTime?: string;
+  /** Fin le dernier jour (HH:MM) ; vide = jusqu'au soir. */
+  endTime?: string;
 }
 
 export interface SlotSettings {
@@ -63,8 +67,27 @@ export function isPaused(settings: Pick<SlotSettings, "ordersPausedUntil">, now:
   return !!settings.ordersPausedUntil && settings.ordersPausedUntil.getTime() > now.getTime();
 }
 
+/** Bornes d'une fermeture en heure locale, comparables comme texte (« 2026-12-24T16:00 »). */
+function closureBounds(c: Closure): [string, string] {
+  return [`${c.startDate}T${c.startTime || "00:00"}`, `${c.endDate}T${c.endTime || "24:00"}`];
+}
+
+/** Fermé toute la journée. */
 export function isClosedOn(date: string, closures: Closure[]): boolean {
-  return closures.some((c) => c.startDate <= date && date <= c.endDate);
+  return closures.some((c) => {
+    const [from, to] = closureBounds(c);
+    return from <= `${date}T00:00` && `${date}T24:00` <= to;
+  });
+}
+
+/** Fermé sur une partie de la plage [début, fin[ (minutes depuis minuit, heure locale). */
+export function isClosedDuring(date: string, startMinutes: number, endMinutes: number, closures: Closure[]): boolean {
+  const s = `${date}T${hhmmOf(startMinutes)}`;
+  const e = `${date}T${hhmmOf(endMinutes)}`;
+  return closures.some((c) => {
+    const [from, to] = closureBounds(c);
+    return s < to && e > from;
+  });
 }
 
 export function computeSlots(q: SlotQuery): SlotDay[] {
@@ -90,6 +113,7 @@ export function computeSlots(q: SlotQuery): SlotDay[] {
       // Premier créneau aligné sur l'horloge (créneaux d'1 h : 19h00-20h00, pas 19h30-20h30).
       const firstAligned = Math.ceil(first / step) * step;
       for (let m = firstAligned; m <= last; m += step) {
+        if (isClosedDuring(date, m, m + step, closures)) continue;
         const start = zonedTime(date, hhmmOf(m), tz);
         if (start.getTime() < earliest) continue;
         const end = new Date(start.getTime() + step * 60_000);
@@ -113,6 +137,8 @@ export function findAvailableSlot(days: SlotDay[], startIso: string): Slot | nul
 export function isOpenAt(now: Date, hours: OpeningRange[], closures: Closure[], tz: string): boolean {
   const date = localDate(now, tz);
   if (isClosedOn(date, closures)) return false;
+  const nowMin = minutesOf(localHHMM(now, tz));
+  if (isClosedDuring(date, nowMin, nowMin + 1, closures)) return false;
   const wd = localWeekday(date);
   return hours.some((h) => {
     if (h.weekday !== wd) return false;

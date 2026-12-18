@@ -8,7 +8,8 @@ import { clientIp, endCustomerSession, getCustomer, startCustomerSession } from 
 import { makeCustomerLink, readCustomerLink, verifyCustomerLink } from "@/lib/customer-token";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n/server";
-import { passwordResetMail } from "@/lib/emails";
+import { passwordResetMail, welcomeMail } from "@/lib/emails";
+import { loyaltySettings } from "@/lib/loyalty";
 import { creditCustomer } from "@/lib/loyalty";
 import { getSiteSettings } from "@/lib/restaurants";
 import { sendMail } from "@/lib/mail";
@@ -50,6 +51,13 @@ export async function setPasswordAction(_: Result, form: FormData): Promise<Resu
     db.session.deleteMany({ where: { customerId: customer.id } }),
   ]);
   await creditCustomer(customer.id).catch((e) => console.error("[fidélité]", e));
+  // Premier mot de passe : le compte vient d'être créé, e-mail de confirmation.
+  if (!customer.passwordHash) {
+    try {
+      const [{ t: tm, locale }, settings, loyalty] = await Promise.all([getI18n(), getSiteSettings(), loyaltySettings()]);
+      await sendMail({ to: customer.email, ...welcomeMail({ t: tm, locale, brand: settings.brandName }, loyalty) });
+    } catch (e) { console.error("[mail] bienvenue", e); }
+  }
   await startCustomerSession(customer.id);
   redirect("/compte");
 }

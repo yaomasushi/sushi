@@ -229,6 +229,10 @@ model ClosurePeriod {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   startDate    String
   endDate      String
+  /// Heure de début de la fermeture le premier jour (HH:MM, vide = toute la journée).
+  startTime    String     @default("")
+  /// Heure de fin de la fermeture le dernier jour (HH:MM, vide = jusqu'au soir).
+  endTime      String     @default("")
   reason       String     @default("")
 
   @@index([restaurantId, startDate])

@@ -87,6 +87,18 @@ describe("créneaux et horaires", () => {
     expect(days.map((d) => d.date)).toEqual(["2026-10-21"]); // lundi fermé, mardi en congé
   });
 
+  it("fermeture à partir d'une heure : seuls les créneaux d'avant restent", () => {
+    const now = zonedTime("2026-10-18", "22:00"); // dimanche soir
+    const closures = [{ startDate: "2026-10-20", endDate: "2026-10-20", startTime: "16:00" }];
+    const days = computeSlots({ now, settings: { ...settings, maxDaysAhead: 3 }, hours, closures });
+    const mardi = days.find((d) => d.date === "2026-10-20")!;
+    expect(mardi.slots.length).toBeGreaterThan(0);
+    expect(mardi.slots.every((s) => s.period === "LUNCH")).toBe(true);
+    expect(mardi.slots.at(-1)!.label).toBe("13h45-14h00");
+    expect(isOpenAt(zonedTime("2026-10-20", "18:00"), hours, closures, "Europe/Paris")).toBe(false);
+    expect(isOpenAt(zonedTime("2026-10-20", "12:00"), hours, closures, "Europe/Paris")).toBe(true);
+  });
+
   it("ne propose rien quand les commandes sont en pause", () => {
     const now = zonedTime("2026-10-17", "11:00");
     const paused = { ...settings, ordersPausedUntil: zonedTime("2026-10-17", "23:59") };

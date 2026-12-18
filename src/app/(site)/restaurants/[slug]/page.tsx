@@ -7,6 +7,7 @@ import { CtaBand, PageHero, SectionHeading } from "@/components/site/Sections";
 import { hoursSummary, telHref } from "@/components/site/SiteChrome";
 import { translateTexts } from "@/i18n/content";
 import { getI18n } from "@/i18n/server";
+import { closureLabel } from "@/lib/closures";
 import { getConfig } from "@/lib/config";
 import { citySlug, getPublicRestaurant, heroImage } from "@/lib/restaurants";
 import { breadcrumbJsonLd, JsonLd, restaurantJsonLd } from "@/lib/seo";
@@ -35,9 +36,7 @@ export default async function RestaurantPage({ params }: Props) {
     ? (await translateTexts("restaurant", r.id, { description: r.description }, locale)).description
     : r.description;
   const showcase = await getShowcase(r.id, locale, defaultLocale, 4);
-  const dates = r.closures
-    .map((c) => (c.startDate === c.endDate ? c.startDate : `${c.startDate} → ${c.endDate}`).replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3/$2"))
-    .join(", ");
+  const dates = r.closures.map((c) => closureLabel(c).replace(/^Le /, "")).join(", ");
   const crumbs = [{ href: "/", label: t("breadcrumb.home") }, { href: `/restaurants/${r.slug}`, label: r.name }];
   const cities = [...new Set(r.zones.flatMap((z) => z.areas.map((a) => a.city)))];
   const services = [

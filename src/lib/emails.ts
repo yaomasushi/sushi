@@ -116,3 +116,15 @@ ${button(link, t("email.pwButton"))}
 <p style="color:#666;font-size:13px">${esc(t("email.pwIgnore"))}</p>`);
   return { subject: t("email.pwSubject", { brand: c.brand }), html, text: `${t("email.pwButton")} : ${link}` };
 }
+
+/** Confirmation de création du compte client (après le choix du mot de passe). */
+export function welcomeMail(c: MailContext, loyalty: { enabled: boolean; maxPoints: number; pointsPerEuro: number }) {
+  const { t } = c;
+  const account = `${appUrl()}/compte`;
+  const loyaltyText = loyalty.enabled ? t("email.welcomeLoyalty", { per: loyalty.pointsPerEuro }) : "";
+  const html = layout(c, t("email.welcomeTitle"), `<p style="font-size:16px">${esc(t("email.welcomeText", { brand: c.brand }))}</p>
+${loyaltyText ? `<p style="font-size:15px">${esc(loyaltyText)}</p>` : ""}
+${button(`${appUrl()}/commander`, t("email.welcomeButton"))}
+<p style="color:#666;font-size:13px"><a href="${account}">${esc(t("email.welcomeAccount"))}</a></p>`);
+  return { subject: t("email.welcomeSubject", { brand: c.brand }), html, text: `${t("email.welcomeText", { brand: c.brand })}\n${loyaltyText}\n${account}` };
+}

@@ -82,8 +82,8 @@ export function canManageRole(actor: Pick<Actor, "role">, target: Role): boolean
   return false;
 }
 
-/** Double authentification obligatoire pour ces rôles. */
-export const REQUIRES_2FA: Role[] = ["SUPER_ADMIN", "OWNER"];
+/** Double authentification obligatoire pour ces rôles (désactivée à la demande du client). */
+export const REQUIRES_2FA: Role[] = [];
 
 export const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: "Super-admin",

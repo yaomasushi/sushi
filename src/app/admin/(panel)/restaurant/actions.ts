@@ -116,9 +116,13 @@ export async function addClosureAction(_: Result, form: FormData): Promise<Resul
   const staff = await authorize("restaurant.settings", id);
   const startDate = String(form.get("startDate") ?? "");
   const endDate = String(form.get("endDate") ?? "") || startDate;
+  const startTime = String(form.get("startTime") ?? "");
+  const endTime = String(form.get("endTime") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < startDate) return { error: "Dates invalides." };
-  const c = await db.closurePeriod.create({ data: { restaurantId: id, startDate, endDate, reason: String(form.get("reason") ?? "").slice(0, 120) } });
-  await logAction(staff, "restaurant.closure_add", "ClosurePeriod", c.id, id, { startDate, endDate });
+  if ((startTime && !/^\d{2}:\d{2}$/.test(startTime)) || (endTime && !/^\d{2}:\d{2}$/.test(endTime))) return { error: "Heure invalide." };
+  if (startDate === endDate && startTime && endTime && endTime <= startTime) return { error: "L'heure de fin doit être après l'heure de début." };
+  const c = await db.closurePeriod.create({ data: { restaurantId: id, startDate, endDate, startTime, endTime, reason: String(form.get("reason") ?? "").slice(0, 120) } });
+  await logAction(staff, "restaurant.closure_add", "ClosurePeriod", c.id, id, { startDate, endDate, startTime, endTime });
   return done("Fermeture ajoutée.");
 }
 

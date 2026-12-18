@@ -1,0 +1,2 @@
+ALTER TABLE "ClosurePeriod" ADD COLUMN "startTime" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ClosurePeriod" ADD COLUMN "endTime" TEXT NOT NULL DEFAULT '';
