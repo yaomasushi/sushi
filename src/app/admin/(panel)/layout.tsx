@@ -21,7 +21,6 @@ const NAV: { href: string; label: string; perm?: Permission; icon: string }[] = 
   { href: "/admin/menu", label: "Menu & ruptures", perm: "stock.toggle", icon: "📋" },
   { href: "/admin/offres", label: "Offres", perm: "promos.edit", icon: "🎁" },
   { href: "/admin/promos", label: "Codes promo", perm: "promos.edit", icon: "🏷️" },
-  { href: "/admin/fidelite/scanner", label: "Carte fidélité (scanner)", perm: "orders.payment", icon: "📷" },
   { href: "/admin/fidelite", label: "Fidélité", perm: "promos.edit", icon: "⭐" },
   { href: "/admin/restaurant", label: "Mon restaurant", perm: "restaurant.settings", icon: "⚙️" },
   { href: "/admin/compta", label: "Comptabilité", perm: "accounting.view", icon: "📊" },

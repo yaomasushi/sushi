@@ -5,7 +5,7 @@ import { adminContext } from "@/lib/admin";
 import { getConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { activeRewards, balanceOf } from "@/lib/loyalty";
-import { cardQrSvg, formatCardNumber, isValidCardNumber } from "@/lib/loyalty-card";
+import { formatCardNumber, isValidCardNumber } from "@/lib/loyalty-card";
 import { euros } from "@/lib/money";
 import { can } from "@/lib/permissions";
 import { formatDateTime } from "@/lib/time";
@@ -23,31 +23,25 @@ export default async function CardPage({ params, searchParams }: { params: Promi
   const c = await db.customer.findUnique({ where: { cardNumber: number } });
   if (!c || c.anonymizedAt) notFound();
   const { loyalty } = await getConfig();
-  const [balance, rewards, history, qr] = await Promise.all([
+  const [balance, rewards, history] = await Promise.all([
     balanceOf(c.id),
     activeRewards(),
     db.loyaltyTransaction.findMany({ where: { customerId: c.id }, orderBy: { createdAt: "desc" }, take: 8 }),
-    cardQrSvg(number),
   ]);
   const name = `${c.firstName} ${c.lastName}`.trim() || c.email;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link href="/admin/fidelite/scanner" className="text-sm font-semibold underline">← Scanner une autre carte</Link>
-      {sp.nouvelle && <p className="rounded-xl bg-green-50 p-3 font-semibold text-green-800">Carte créée. Imprimez-la ci-dessous ou laissez le client photographier le QR code.</p>}
+      {sp.nouvelle && <p className="rounded-xl bg-green-50 p-3 font-semibold text-green-800">Carte créée.</p>}
       {sp.existant && <p className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">Ce client avait déjà un compte avec cet e-mail : voici sa carte.</p>}
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <div>
         <section className="card p-5">
           <p className="text-sm font-semibold text-neutral-600">Carte n° {formatCardNumber(number)}</p>
           <h1 className="text-5xl">{name}</h1>
           <p className="text-neutral-700">{c.phone}{c.phone && c.email && " · "}{c.email}</p>
           <p className="mt-4 font-display text-6xl leading-none">{balance}<span className="ms-2 font-sans text-lg text-neutral-600">point(s)</span></p>
           {can(staff.actor, "customers.view", current?.id) && <Link href={clientHref(c.id)} className="mt-3 inline-block text-sm underline">Fiche client complète</Link>}
-        </section>
-        <section className="card grid place-items-center gap-2 p-5">
-          <div className="w-44" dangerouslySetInnerHTML={{ __html: qr }} />
-          <a href={`/admin/fidelite/imprimer/${c.id}?auto=1`} target="_blank" className="btn-ghost w-full">Imprimer (carte)</a>
-          <a href={`/admin/fidelite/imprimer/${c.id}?format=ticket&auto=1`} target="_blank" className="btn-ghost w-full">Imprimer (ticket 80 mm)</a>
         </section>
       </div>
 
