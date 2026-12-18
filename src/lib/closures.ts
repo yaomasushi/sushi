@@ -1,4 +1,4 @@
-/** Libellés des fermetures exceptionnelles (« Le 24/12 à partir de 16h00 »…). */
+/** Libellés des fermetures exceptionnelles (« Le 24/12, fermeture exceptionnelle à 16h »…). */
 
 export interface ClosureLike {
   startDate: string;
@@ -8,18 +8,25 @@ export interface ClosureLike {
 }
 
 const day = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
-const hour = (t: string) => t.replace(":", "h");
+/** « 16:00 » → « 16h », « 16:30 » → « 16h30 ». */
+const hour = (t: string) => t.replace(/:00$/, "h").replace(":", "h");
 
+/**
+ * Phrase complète, la même partout (bandeau, page restaurant, back-office) :
+ *  - heure de début seule → « Le 24/12, fermeture exceptionnelle à 16h »
+ *  - heure de fin seule   → « Le 24/12, fermé jusqu'à 18h (ouverture exceptionnelle à 18h) »
+ */
 export function closureLabel(c: ClosureLike): string {
   const st = c.startTime ?? "";
   const et = c.endTime ?? "";
   if (c.startDate === c.endDate) {
-    if (st && et) return `Le ${day(c.startDate)} de ${hour(st)} à ${hour(et)}`;
-    if (st) return `Le ${day(c.startDate)} à partir de ${hour(st)}`;
-    if (et) return `Le ${day(c.startDate)} jusqu'à ${hour(et)}`;
-    return `Le ${day(c.startDate)}`;
+    const d = `Le ${day(c.startDate)}`;
+    if (st && et) return `${d}, fermeture exceptionnelle de ${hour(st)} à ${hour(et)}`;
+    if (st) return `${d}, fermeture exceptionnelle à ${hour(st)}`;
+    if (et) return `${d}, ouverture exceptionnelle à ${hour(et)}`;
+    return `${d}, fermeture exceptionnelle toute la journée`;
   }
-  return `Du ${day(c.startDate)}${st ? ` à partir de ${hour(st)}` : ""} au ${day(c.endDate)}${et ? ` jusqu'à ${hour(et)}` : " inclus"}`;
+  return `Fermeture exceptionnelle du ${day(c.startDate)}${st ? ` à ${hour(st)}` : ""} ${et ? `au ${day(c.endDate)} à ${hour(et)}` : `au ${day(c.endDate)} inclus`}`;
 }
 
 /** Prochaine fermeture qui commence dans les `days` jours (bandeau « pensez à précommander »). */

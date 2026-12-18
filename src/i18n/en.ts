@@ -319,7 +319,7 @@ export const en: Dictionary = {
   "restaurant.call": "Call {phone}",
   "restaurant.directions": "Directions",
   "restaurant.hours": "Opening hours",
-  "restaurant.closures": "Closed: {dates}",
+  "restaurant.closures": "{dates}",
   "restaurant.services": "Services",
   "restaurant.towns": "delivery areas",
   "nav.menu": "Menu",

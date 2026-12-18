@@ -36,7 +36,7 @@ export default async function RestaurantPage({ params }: Props) {
     ? (await translateTexts("restaurant", r.id, { description: r.description }, locale)).description
     : r.description;
   const showcase = await getShowcase(r.id, locale, defaultLocale, 4);
-  const dates = r.closures.map((c) => closureLabel(c).replace(/^Le /, "")).join(", ");
+  const dates = r.closures.map((c) => closureLabel(c)).join(" · ");
   const crumbs = [{ href: "/", label: t("breadcrumb.home") }, { href: `/restaurants/${r.slug}`, label: r.name }];
   const cities = [...new Set(r.zones.flatMap((z) => z.areas.map((a) => a.city)))];
   const services = [

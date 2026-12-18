@@ -142,7 +142,7 @@ export default async function RestaurantSettings({ searchParams }: { searchParam
           </section>
           <section className="card p-5">
             <h2 className="text-3xl">Fermetures exceptionnelles</h2>
-            <p className="text-sm text-neutral-600">Congés, jours fériés, fermeture plus tôt (ex. le 24/12 à partir de 16h00) : aucun créneau n'est proposé pendant la fermeture. Les clients peuvent précommander avant.</p>
+            <p className="text-sm text-neutral-600">Congés, jours fériés, fermeture plus tôt (ex. le 24/12, fermeture exceptionnelle à 16h) : aucun créneau n'est proposé pendant la fermeture. Les clients peuvent précommander avant.</p>
             <ul className="my-3 divide-y">
               {r.closures.map((c) => (
                 <li key={c.id} className="flex items-center justify-between py-2">
@@ -155,9 +155,9 @@ export default async function RestaurantSettings({ searchParams }: { searchParam
             <ActionForm action={addClosureAction} className="grid gap-3 sm:grid-cols-4 sm:items-end" resetOnSuccess>
               <input type="hidden" name="restaurantId" value={r.id} />
               <div><label className="label" htmlFor="sd">Du</label><input id="sd" name="startDate" type="date" required className="input" /></div>
-              <div><label className="label" htmlFor="st">À partir de (heure, facultatif)</label><input id="st" name="startTime" type="time" step={1800} className="input" /></div>
+              <div><label className="label" htmlFor="st">Fermeture à (heure, facultatif)</label><input id="st" name="startTime" type="time" step={1800} className="input" /></div>
               <div><label className="label" htmlFor="ed">Au (inclus, facultatif)</label><input id="ed" name="endDate" type="date" className="input" /></div>
-              <div><label className="label" htmlFor="et">Jusqu'à (heure, facultatif)</label><input id="et" name="endTime" type="time" step={1800} className="input" /></div>
+              <div><label className="label" htmlFor="et">Réouverture à (heure, facultatif)</label><input id="et" name="endTime" type="time" step={1800} className="input" /></div>
               <div className="sm:col-span-3"><label className="label" htmlFor="why">Motif</label><input id="why" name="reason" placeholder="Réveillon de Noël" className="input" /></div>
               <SubmitButton>Ajouter</SubmitButton>
             </ActionForm>

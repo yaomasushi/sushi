@@ -335,7 +335,7 @@ export const fr = {
   "restaurant.call": "Appeler {phone}",
   "restaurant.directions": "Itinéraire",
   "restaurant.hours": "Horaires",
-  "restaurant.closures": "Fermetures : {dates}",
+  "restaurant.closures": "{dates}",
   "restaurant.services": "Services",
   "restaurant.towns": "communes desservies",
   // Refonte du site : navigation, accueil, pages communes, FAQ

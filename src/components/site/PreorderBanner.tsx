@@ -2,7 +2,7 @@ import Link from "next/link";
 import { closureLabel, type ClosureLike } from "@/lib/closures";
 
 /**
- * Bandeau de l'accueil avant une fermeture exceptionnelle (ex. le 24/12 à partir de 16h00) :
+ * Bandeau de l'accueil avant une fermeture exceptionnelle (ex. le 24/12, fermeture exceptionnelle à 16h) :
  * invite à précommander pendant qu'il reste des créneaux.
  */
 export function PreorderBanner({ closure, reason, orderHref, extra }: { closure: ClosureLike; reason: string; orderHref?: string; extra?: string }) {
@@ -12,7 +12,7 @@ export function PreorderBanner({ closure, reason, orderHref, extra }: { closure:
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/80">{reason || "Fermeture exceptionnelle"} · pensez à précommander</p>
           <p className="mt-1 text-lg font-semibold leading-snug text-balance sm:text-xl">
-            Fermeture exceptionnelle {closureLabel(closure).replace(/^L/, "l").replace(/^D/, "d")}.
+            {closureLabel(closure)}.
           </p>
           <p className="mt-1 text-sm text-white/90">
             Réservez votre créneau dès maintenant, jusqu&apos;à plusieurs jours à l&apos;avance.{extra ? ` ${extra}` : ""}
