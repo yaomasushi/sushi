@@ -70,6 +70,14 @@ export function buildTicket(o: FullOrder, copyLabel?: string): Ticket {
   if (o.loyaltyDiscountCents) L.push({ kind: "pair", left: `Fidélité ${o.loyaltyRewardName}`.trim(), right: `-${euros(o.loyaltyDiscountCents)}` });
   if (o.mode === "DELIVERY") L.push({ kind: "pair", left: "Livraison", right: o.deliveryFeeCents ? euros(o.deliveryFeeCents) : "offerte" });
   L.push({ kind: "pair", left: "TOTAL TTC", right: euros(o.totalCents), bold: true });
+  // TVA comprise : détail par taux, puis total HT / TVA.
+  const vat = ((o.vatBreakdown ?? []) as unknown as { rate: number; baseCents: number; vatCents: number }[]).filter((v) => v.vatCents || v.baseCents);
+  if (vat.length) {
+    const vatTotal = vat.reduce((s, v) => s + v.vatCents, 0);
+    if (vat.length > 1) for (const v of vat) L.push({ kind: "pair", left: `  dont TVA ${(v.rate / 100).toLocaleString("fr-FR")} %`, right: euros(v.vatCents) });
+    L.push({ kind: "pair", left: vat.length > 1 ? "Total TVA" : `dont TVA ${(vat[0]!.rate / 100).toLocaleString("fr-FR")} %`, right: euros(vatTotal) });
+    L.push({ kind: "pair", left: "Total HT", right: euros(o.totalCents - vatTotal) });
+  }
   const payLabel = (o.plannedPayments ?? []).length > 1 ? o.plannedPayments.map((m) => PAYMENT_METHOD_LABELS[m]).join(" + ") : PAYMENT_METHOD_LABELS[o.paymentMethod];
   L.push({ kind: "text", text: payLabel });
   const paid = o.paymentStatus === "PAID" || o.paymentStatus === "PARTIALLY_REFUNDED";
