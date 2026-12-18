@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
@@ -74,7 +75,9 @@ export default async function ApiPage() {
   ]);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-5xl">API & webhooks — {current.name}</h1>
+      <h1 className="text-5xl">Configuration</h1>
+      <ConfigTabs active="/admin/api" />
+      <h2 className="text-3xl">API & webhooks — {current.name}</h2>
       <p className="text-neutral-700">
         Pour connecter une caisse, un service de livraison ou un outil externe. Documentation :{" "}
         <Link href="/api/v1/docs" target="_blank" className="font-semibold underline">{appUrl()}/api/v1/docs</Link>

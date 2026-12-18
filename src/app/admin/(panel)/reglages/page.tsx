@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import { revalidatePath } from "next/cache";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { adminContext, authorize, logAction } from "@/lib/admin";
@@ -47,7 +48,8 @@ export default async function SettingsPage() {
   );
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-5xl">Réglages du site</h1>
+      <h1 className="text-5xl">Configuration</h1>
+      <ConfigTabs active="/admin/reglages" />
       <ActionForm action={saveSettings} className="space-y-6">
         <section className="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 className="text-3xl sm:col-span-2">Identité</h2>

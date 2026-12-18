@@ -28,9 +28,6 @@ const NAV: { href: string; label: string; perm?: Permission; icon: string }[] = 
   { href: "/admin/utilisateurs", label: "Utilisateurs", perm: "users.manage", icon: "👥" },
   { href: "/admin/journal", label: "Journal", perm: "audit.view", icon: "📜" },
   { href: "/admin/configuration", label: "Configuration", perm: "tech.config", icon: "🎛️" },
-  { href: "/admin/reglages", label: "Textes & mentions légales", perm: "tech.config", icon: "🛠️" },
-  { href: "/admin/traductions", label: "Traductions", perm: "tech.config", icon: "🌍" },
-  { href: "/admin/api", label: "API & webhooks", perm: "tech.config", icon: "🔌" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

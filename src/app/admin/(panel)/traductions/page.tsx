@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { LANGUAGES } from "@/i18n/languages";
@@ -35,7 +36,8 @@ export default async function TranslationsPage({ searchParams }: Props) {
   if (!locale) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-5xl">Traductions</h1>
+        <h1 className="text-5xl">Configuration</h1>
+        <ConfigTabs active="/admin/traductions" />
         <p className="card mt-4 p-5">Aucune autre langue n'est proposée aux clients. Ajoutez-en dans <Link href="/admin/configuration" className="underline">Configuration → Pays, devise et langues</Link>.</p>
       </div>
     );
@@ -70,7 +72,8 @@ export default async function TranslationsPage({ searchParams }: Props) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-5xl">Traductions</h1>
+        <h1 className="text-5xl">Configuration</h1>
+        <ConfigTabs active="/admin/traductions" />
         <p className="text-neutral-700">
           Le site s'affiche dans la langue de l'appareil du client. La carte et les textes sont traduits automatiquement
           ({config.translation.provider === "none" ? <strong className="text-red-700">aucun service choisi</strong> : <strong>{config.translation.provider}</strong>} —{" "}

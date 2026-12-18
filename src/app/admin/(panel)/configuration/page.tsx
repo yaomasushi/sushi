@@ -1,3 +1,4 @@
+import { ConfigTabs } from "@/components/admin/ConfigTabs";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { LANGUAGES } from "@/i18n/languages";
@@ -57,6 +58,7 @@ export default async function ConfigurationPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <h1 className="text-5xl">Configuration</h1>
+      <ConfigTabs active="/admin/configuration" />
       <p className="text-neutral-700">Tous les réglages généraux. Les réglages propres à un restaurant (horaires, zones, paiements, imprimantes) sont dans <Link href="/admin/restaurant" className="underline">Mon restaurant</Link>.</p>
 
       <section className="card overflow-x-auto p-5">
