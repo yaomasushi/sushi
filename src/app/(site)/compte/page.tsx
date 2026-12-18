@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
+import { OrderDetails } from "@/components/order/OrderDetails";
 import { ReorderButton } from "@/components/order/ReorderButton";
+import { detailLines, productImages } from "@/lib/orders/detail";
 import { LoyaltyCard } from "@/components/site/LoyaltyCard";
 import { getCustomer } from "@/lib/auth/session";
 import { getConfig } from "@/lib/config";
@@ -56,8 +58,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     where: { customerId: c.id, status: { not: "PENDING_PAYMENT" } },
     orderBy: { placedAt: "desc" },
     take: 30,
-    include: { lines: true, restaurant: { select: { slug: true, name: true } } },
+    include: { lines: { orderBy: { sortOrder: "asc" } }, restaurant: { select: { slug: true, name: true } } },
   });
+  const imgs = await productImages(orders.flatMap((o) => o.lines));
+  const show = t("orderDetails.show"), hide = t("orderDetails.hide");
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
@@ -73,12 +77,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           optionIds: (l.options as unknown as OrderLineOption[]).map((x) => x.id).filter((x): x is string => !!x),
         })) : [];
         return last && lines.length > 0 ? (
-          <section className="card flex flex-wrap items-center gap-4 p-5">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-3xl">{t("reorder.title")}</h2>
-              <p className="mt-1 text-sm text-neutral-600">{formatDateTime(last.placedAt)} · {euros(last.totalCents)} · {last.lines.map((l) => `${l.quantity}× ${l.name}`).join(", ")}</p>
+          <section className="card p-5">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-3xl">{t("reorder.title")}</h2>
+                <p className="mt-1 text-neutral-600">{formatDateTime(last.placedAt)} · {t(`mode.${last.mode}`)} · <span className="font-semibold text-neutral-900">{euros(last.totalCents)}</span></p>
+              </div>
+              <ReorderButton slug={last.restaurant.slug} lines={lines} className="btn-primary" label={t("reorder.button")} />
             </div>
-            <ReorderButton slug={last.restaurant.slug} lines={lines} className="btn-primary text-lg" label={t("reorder.button")} />
+            <OrderDetails lines={detailLines(last.lines, imgs)} showLabel={show} hideLabel={hide} className="mt-3" />
           </section>
         ) : null;
       })()}
@@ -90,15 +97,18 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         {orders.length === 0 ? <p className="mt-2 text-neutral-600">{t("account.noOrders")} <Link href="/commander" className="underline">{t("nav.order")}</Link></p> : (
           <ul className="mt-2 divide-y">
             {orders.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={o.id} className="py-3">
+                <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <Link href={`/commande/${o.trackingToken}`} className="font-semibold underline">{formatDateTime(o.placedAt)} — {euros(o.totalCents)}</Link>
-                  <p className="text-sm text-neutral-600">{t(`mode.${o.mode}`)} · {t(`status.${o.status}`)} · {o.lines.map((l) => `${l.quantity}× ${l.name}`).join(", ")}</p>
+                  <p className="text-sm text-neutral-600">{t(`mode.${o.mode}`)} · {t(`status.${o.status}`)}</p>
                 </div>
                 <ReorderButton slug={o.restaurant.slug} className="btn-primary min-h-10 px-4 text-sm" lines={o.lines.filter((l) => l.productId).map((l) => ({
                   productId: l.productId!, variantId: l.variantId, quantity: l.quantity,
                   optionIds: (l.options as unknown as OrderLineOption[]).map((x) => x.id).filter((x): x is string => !!x),
                 }))} />
+                </div>
+                <OrderDetails lines={detailLines(o.lines, imgs)} showLabel={show} hideLabel={hide} className="mt-2" />
               </li>
             ))}
           </ul>

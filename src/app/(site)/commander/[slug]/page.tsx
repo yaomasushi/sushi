@@ -1,3 +1,4 @@
+import { detailLines, productImages } from "@/lib/orders/detail";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OrderMenu, type LastOrder } from "@/components/order/OrderMenu";
@@ -43,12 +44,12 @@ export default async function OrderPage({ params }: Props) {
   const customer = await getCustomer();
   const last = customer ? await db.order.findFirst({
     where: { customerId: customer.id, restaurantId: restaurant.id, status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
-    orderBy: { placedAt: "desc" }, include: { lines: true },
+    orderBy: { placedAt: "desc" }, include: { lines: { orderBy: { sortOrder: "asc" } } },
   }) : null;
   const lastOrder: LastOrder | null = last ? {
     date: formatDateTime(last.placedAt).split(" ")[0] ?? "",
     totalCents: last.totalCents,
-    summary: last.lines.map((l) => `${l.quantity}× ${l.name}`).join(", "),
+    details: detailLines(last.lines, await productImages(last.lines)),
     lines: last.lines.filter((l) => l.productId).map((l) => ({
       productId: l.productId!, variantId: l.variantId, quantity: l.quantity,
       optionIds: (l.options as unknown as OrderLineOption[]).map((x) => x.id).filter((x): x is string => !!x),

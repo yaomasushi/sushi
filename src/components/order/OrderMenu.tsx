@@ -24,10 +24,13 @@ const FILTERS: { id: string; key: string; test: (p: ClientProduct) => boolean }[
   { id: "spicy", key: "filter.spicy", test: (p) => p.badges.includes("SPICY") },
 ];
 
+import { OrderDetails } from "./OrderDetails";
+import type { DetailLine } from "@/lib/orders/detail";
+
 export interface LastOrder {
   date: string;
   totalCents: number;
-  summary: string;
+  details: DetailLine[];
   lines: { productId: string; variantId: string | null; optionIds: string[]; quantity: number }[];
 }
 
@@ -190,12 +193,12 @@ export function OrderMenu({
           </p>
           {translated && <p className="mt-1 text-xs text-neutral-500">{t("menu.translated")}</p>}
           {lastOrder && lastOrder.lines.length > 0 && !restaurant.paused && (
-            <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-line">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{t("reorder.title")} · {lastOrder.date} · {money(lastOrder.totalCents)}</p>
-                <p className="line-clamp-2 text-sm text-muted">{lastOrder.summary}</p>
+            <div className="mt-5 rounded-2xl bg-white p-4 ring-1 ring-line">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="min-w-0 flex-1 font-semibold">{t("reorder.title")} · {lastOrder.date} · {money(lastOrder.totalCents)}</p>
+                <ReorderButton slug={restaurant.slug} lines={lastOrder.lines} className="btn-primary min-h-11 px-5" label={t("reorder.button")} />
               </div>
-              <ReorderButton slug={restaurant.slug} lines={lastOrder.lines} className="btn-primary min-h-11 px-5" label={t("reorder.button")} />
+              <OrderDetails lines={lastOrder.details} showLabel={t("orderDetails.show")} hideLabel={t("orderDetails.hide")} className="mt-2" />
             </div>
           )}
           <OffersStrip offers={offers} cta="Ajouter au panier" onPick={(o) => {

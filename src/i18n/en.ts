@@ -218,6 +218,8 @@ export const en: Dictionary = {
   "track.reorder": "Order again",
   "reorder.title": "Your last order",
   "reorder.button": "Reorder my last order",
+  "orderDetails.show": "Show details",
+  "orderDetails.hide": "Hide details",
   "filter.label": "Filter the menu",
   "filter.vegetarian": "Vegetarian",
   "filter.noFish": "No fish or seafood",

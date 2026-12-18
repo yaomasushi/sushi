@@ -229,6 +229,8 @@ export const fr = {
   "track.reorder": "Commander à nouveau",
   "reorder.title": "Votre dernière commande",
   "reorder.button": "Recommander ma dernière commande",
+  "orderDetails.show": "Afficher le détail",
+  "orderDetails.hide": "Masquer le détail",
   "filter.label": "Filtrer la carte",
   "filter.vegetarian": "Végétarien",
   "filter.noFish": "Sans poisson ni fruits de mer",
