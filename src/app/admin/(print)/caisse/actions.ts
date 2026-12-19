@@ -3,9 +3,7 @@
 import { actorOf, authorize, logAction } from "@/lib/admin";
 import { clientIp } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { balanceOf } from "@/lib/loyalty";
-import { previewSale, queuePrinterJob, RECEIPT_METHODS, sellAtCounter, type PosSaleResult } from "@/lib/pos";
-import { addDays, localDate, zonedTime } from "@/lib/time";
+import { findPosCustomer, posToday, previewSale, queuePrinterJob, RECEIPT_METHODS, sellAtCounter, type PosSaleResult } from "@/lib/pos";
 
 type Result = { ok: true; message: string } | { ok: false; message: string };
 
@@ -28,48 +26,13 @@ export async function posPreviewAction(input: { restaurantId: string } & Record<
 /** Client de la carte de fidélité : n° de carte (scan) ou téléphone. */
 export async function posFindCustomerAction(restaurantId: string, query: string) {
   await authorize("pos.sell", restaurantId);
-  const q = query.replace(/\s/g, "");
-  if (q.length < 6) return null;
-  const digits = q.replace(/\D/g, "");
-  const customer = await db.customer.findFirst({
-    where: {
-      anonymizedAt: null,
-      OR: [
-        ...(digits.length === 12 ? [{ cardNumber: digits }] : []),
-        { phone: { contains: digits.slice(-9) } },
-      ],
-    },
-    select: { id: true, firstName: true, lastName: true, phone: true, cardNumber: true },
-  });
-  if (!customer) return null;
-  return { ...customer, points: await balanceOf(customer.id) };
+  return findPosCustomer(query);
 }
 
 /** Tickets de caisse du jour (réimpression, totaux par règlement). */
 export async function posTodayAction(restaurantId: string) {
   await authorize("pos.sell", restaurantId);
-  const today = localDate(new Date());
-  const orders = await db.order.findMany({
-    where: { restaurantId, source: "POS", placedAt: { gte: zonedTime(today, "00:00"), lt: zonedTime(addDays(today, 1), "00:00") } },
-    orderBy: { number: "desc" },
-    include: { payments: { where: { status: "SUCCEEDED" } } },
-    take: 300,
-  });
-  const byMethod: Record<string, number> = {};
-  let total = 0;
-  for (const o of orders.filter((x) => x.status !== "CANCELLED")) {
-    total += o.totalCents;
-    for (const p of o.payments) byMethod[p.method] = (byMethod[p.method] ?? 0) + p.amountCents;
-  }
-  return {
-    total,
-    byMethod,
-    tickets: orders.map((o) => ({
-      id: o.id, number: o.number, dailyNumber: o.dailyNumber, reference: o.reference, status: o.status,
-      at: o.placedAt.toISOString(), totalCents: o.totalCents, table: o.tableLabel, customer: o.customerName,
-      methods: o.payments.map((p) => p.method),
-    })),
-  };
+  return posToday(restaurantId);
 }
 
 async function receiptPrinter(restaurantId: string, printerId: string) {

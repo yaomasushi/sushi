@@ -14,6 +14,8 @@ import { queueReprint } from "@/lib/orders/notify";
 import { allowedTransitions, previousStatus, primaryNext, type OrderStatus } from "@/lib/order-status";
 import { isIndefinite, pauseUntilFor } from "@/lib/pause";
 import { can, restaurantScope, ROLE_LABELS, type Permission } from "@/lib/permissions";
+import { loadMenu } from "@/lib/menu";
+import { findPosCustomer, posToday, previewSale, queuePrinterJob, RECEIPT_METHODS, sellAtCounter } from "@/lib/pos";
 import { pushConfigured } from "@/lib/push";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { addDays, localDate, zonedTime } from "@/lib/time";
@@ -29,7 +31,7 @@ type Body = Record<string, unknown>;
 
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const fail = (message: string, status = 400) => json({ error: message }, status);
-const PERMS: Permission[] = ["orders.view", "orders.update", "orders.print", "orders.payment", "stock.toggle", "accounting.view"];
+const PERMS: Permission[] = ["orders.view", "orders.update", "orders.print", "orders.payment", "stock.toggle", "accounting.view", "pos.sell"];
 const PAY_METHODS = ["CASH", "CARD_TERMINAL", "MEAL_VOUCHER_PAPER", "MEAL_VOUCHER_CARD"] as const;
 let dummyHash: Promise<string> | null = null;
 
@@ -361,6 +363,86 @@ async function stats(req: Request): Promise<Response> {
   });
 }
 
+// ───────────────────────────── Caisse (prise de commande) ─────────────────────────────
+// Même moteur que la caisse du back-office (lib/pos) : prix, condiments offerts, remise,
+// ticket chaîné, envoi en cuisine, ticket client et tiroir.
+
+async function posMenu(req: Request): Promise<Response> {
+  const restaurantId = new URL(req.url).searchParams.get("restaurant") ?? "";
+  const ctx = await mobileAuthorize(req, "pos.sell", restaurantId);
+  if (ctx instanceof Response) return ctx;
+  const [menu, printers, restaurant] = await Promise.all([
+    loadMenu(restaurantId),
+    db.printer.findMany({ where: { restaurantId, active: true, method: { in: [...RECEIPT_METHODS] } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.restaurant.findUniqueOrThrow({ where: { id: restaurantId }, select: { dineInEnabled: true, pickupEnabled: true } }),
+  ]);
+  const products = menu.products.filter((p) => p.active).map((p) => ({
+    id: p.id, name: p.name, priceCents: p.priceCents, fromPriceCents: p.fromPriceCents, outOfStock: p.outOfStock,
+    image: p.image?.src ?? null, isExtra: !!p.isExtra,
+    variants: p.variants.filter((v) => v.active).map((v) => ({ id: v.id, label: v.label, priceCents: v.priceCents, outOfStock: v.outOfStock })),
+    optionGroups: p.optionGroups.map((g) => ({ id: g.id, name: g.name, minSelect: g.minSelect, maxSelect: g.maxSelect, options: g.options.filter((o) => o.active).map((o) => ({ id: o.id, name: o.name, priceDeltaCents: o.priceDeltaCents })) })),
+  }));
+  const ids = new Set(products.map((p) => p.id));
+  return json({
+    categories: menu.categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind, productIds: c.productIds.filter((id) => ids.has(id)) })).filter((c) => c.productIds.length),
+    products,
+    printers,
+    modes: { dineIn: restaurant.dineInEnabled, pickup: restaurant.pickupEnabled },
+  });
+}
+
+async function posPreview(req: Request): Promise<Response> {
+  const b = await body(req);
+  const ctx = await mobileAuthorize(req, "pos.sell", str(b.restaurantId, 40));
+  if (ctx instanceof Response) return ctx;
+  return json(await previewSale(b));
+}
+
+async function posSale(req: Request): Promise<Response> {
+  const b = await body(req);
+  const ctx = await mobileAuthorize(req, "pos.sell", str(b.restaurantId, 40));
+  if (ctx instanceof Response) return ctx;
+  return attempt(async () => json(await sellAtCounter(b, actor(ctx, req))));
+}
+
+async function posTodayRoute(req: Request): Promise<Response> {
+  const restaurantId = new URL(req.url).searchParams.get("restaurant") ?? "";
+  const ctx = await mobileAuthorize(req, "pos.sell", restaurantId);
+  if (ctx instanceof Response) return ctx;
+  return json(await posToday(restaurantId));
+}
+
+async function posCustomer(req: Request): Promise<Response> {
+  const b = await body(req);
+  const ctx = await mobileAuthorize(req, "pos.sell", str(b.restaurantId, 40));
+  if (ctx instanceof Response) return ctx;
+  return json({ customer: await findPosCustomer(str(b.query, 40)) });
+}
+
+/** Ticket client d'une vente (original puis duplicatas) ou ouverture du tiroir (motif obligatoire). */
+async function posPrint(req: Request, kind: "receipt" | "drawer"): Promise<Response> {
+  const b = await body(req);
+  const restaurantId = str(b.restaurantId, 40);
+  const ctx = await mobileAuthorize(req, "pos.sell", restaurantId);
+  if (ctx instanceof Response) return ctx;
+  const printer = await db.printer.findFirst({ where: { id: str(b.printerId, 40), restaurantId, active: true, method: { in: [...RECEIPT_METHODS] } } });
+  if (!printer) return fail("Choisissez l'imprimante des tickets.");
+  if (kind === "drawer") {
+    const reason = str(b.reason, 200);
+    if (!reason) return fail("Indiquez le motif d'ouverture du tiroir.");
+    const anchor = await db.order.findFirst({ where: { restaurantId }, orderBy: { placedAt: "desc" }, select: { id: true } });
+    if (!anchor) return fail("Aucune vente enregistrée pour l'instant.");
+    await db.$transaction((tx) => queuePrinterJob(tx, printer, anchor.id, "DRAWER"));
+    await log(ctx, req, "pos.drawer", "Restaurant", restaurantId, restaurantId, { reason, app: true });
+    return json({ ok: "Tiroir ouvert." });
+  }
+  const order = await db.order.findFirst({ where: { id: str(b.orderId, 40), restaurantId, source: "POS" }, select: { id: true, printJobs: { where: { kind: { in: ["RECEIPT", "RECEIPT_DUP"] } }, select: { id: true } } } });
+  if (!order) return fail("Ticket introuvable.", 404);
+  await db.$transaction((tx) => queuePrinterJob(tx, printer, order.id, order.printJobs.length ? "RECEIPT_DUP" : "RECEIPT"));
+  await log(ctx, req, order.printJobs.length ? "pos.reprint" : "pos.receipt", "Order", order.id, restaurantId, { app: true });
+  return json({ ok: order.printJobs.length ? "Duplicata envoyé à l'imprimante." : "Ticket envoyé à l'imprimante." });
+}
+
 // ───────────────────────────── Routage ─────────────────────────────
 
 export async function GET(req: Request, { params }: Ctx) {
@@ -371,6 +453,8 @@ export async function GET(req: Request, { params }: Ctx) {
   if (a === "history") return history(req);
   if (a === "stock") return stock(req);
   if (a === "stats") return stats(req);
+  if (a === "pos" && b === "menu") return posMenu(req);
+  if (a === "pos" && b === "today") return posTodayRoute(req);
   return fail("Introuvable.", 404);
 }
 
@@ -382,5 +466,9 @@ export async function POST(req: Request, { params }: Ctx) {
   if (a === "orders" && b && c) return orderAction(req, b, c);
   if (a === "stock") return setStock(req);
   if (a === "pause") return pause(req);
+  if (a === "pos" && b === "preview") return posPreview(req);
+  if (a === "pos" && b === "sale") return posSale(req);
+  if (a === "pos" && b === "customer") return posCustomer(req);
+  if (a === "pos" && (b === "receipt" || b === "drawer")) return posPrint(req, b);
   return fail("Introuvable.", 404);
 }
