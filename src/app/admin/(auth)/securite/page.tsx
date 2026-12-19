@@ -19,32 +19,32 @@ export default async function SecurityPage() {
   return (
     <div className="min-h-dvh bg-neutral-100 px-4 py-10">
       <div className="mx-auto max-w-xl space-y-6">
-        <Link href="/admin" className="text-sm font-semibold underline">â† Retour au back-office</Link>
-        <h1 className="text-5xl">SÃ©curitÃ© du compte</h1>
+        <Link href="/admin" className="text-sm font-semibold underline">← Retour au back-office</Link>
+        <h1 className="text-5xl">Sécurité du compte</h1>
 
 
         <section className="card p-6">
           <h2 className="text-3xl">Changer de mot de passe</h2>
           <ActionForm action={changePasswordAction} className="mt-3 grid gap-3" resetOnSuccess>
             <div><label className="label" htmlFor="cur">Mot de passe actuel</label><PasswordInput id="cur" name="current" autoComplete="current-password" required className="input" /></div>
-            <div><label className="label" htmlFor="new">Nouveau (10 caractÃ¨res minimum)</label><PasswordInput id="new" name="next" autoComplete="new-password" minLength={10} required className="input" /></div>
+            <div><label className="label" htmlFor="new">Nouveau (10 caractères minimum)</label><PasswordInput id="new" name="next" autoComplete="new-password" minLength={10} required className="input" /></div>
             <div><label className="label" htmlFor="conf">Confirmer</label><PasswordInput id="conf" name="confirm" autoComplete="new-password" minLength={10} required className="input" /></div>
             <SubmitButton className="btn-dark">Modifier</SubmitButton>
           </ActionForm>
         </section>
 
         <section className="card p-6">
-          <h2 className="text-3xl">Application Yaoma GÃ©rant</h2>
-          <p className="mt-1 text-sm text-neutral-700">TÃ©lÃ©phones connectÃ©s Ã  votre compte. TÃ©lÃ©phone perdu ou changÃ© : dÃ©connectez-le ici (changer de mot de passe les dÃ©connecte tous).</p>
-          {phones.length === 0 ? <p className="mt-3 text-sm text-neutral-600">Aucun tÃ©lÃ©phone connectÃ©.</p> : (
+          <h2 className="text-3xl">Application Yaoma Gérant</h2>
+          <p className="mt-1 text-sm text-neutral-700">Téléphones connectés à votre compte. Téléphone perdu ou changé : déconnectez-le ici (changer de mot de passe les déconnecte tous).</p>
+          {phones.length === 0 ? <p className="mt-3 text-sm text-neutral-600">Aucun téléphone connecté.</p> : (
             <ul className="mt-3 divide-y divide-neutral-200">
               {phones.map((p) => (
                 <li key={p.id.slice(0, 12)} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0 text-sm">
-                    <p className="font-semibold">ðŸ“± {p.userAgent || "TÃ©lÃ©phone"}</p>
-                    <p className="text-neutral-600">ConnectÃ© le {when(p.createdAt)}{p.lastSeenAt ? ` Â· vu le ${when(p.lastSeenAt)}` : ""} Â· notifications {p.pushToken ? "activÃ©es" : "dÃ©sactivÃ©es"}</p>
+                    <p className="font-semibold">📱 {p.userAgent || "Téléphone"}</p>
+                    <p className="text-neutral-600">Connecté le {when(p.createdAt)}{p.lastSeenAt ? ` · vu le ${when(p.lastSeenAt)}` : ""} · notifications {p.pushToken ? "activées" : "désactivées"}</p>
                   </div>
-                  <form action={revokePhoneAction}><input type="hidden" name="ref" value={p.id.slice(0, 16)} /><button className="btn-ghost text-sm">DÃ©connecter</button></form>
+                  <form action={revokePhoneAction}><input type="hidden" name="ref" value={p.id.slice(0, 16)} /><button className="btn-ghost text-sm">Déconnecter</button></form>
                 </li>
               ))}
             </ul>
