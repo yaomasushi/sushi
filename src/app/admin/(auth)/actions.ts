@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
 import { hashPassword, lockoutAfterFailure, passwordProblem, verifyPassword } from "@/lib/auth/password";
@@ -90,6 +91,16 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
   await startStaffSession(user.id, user.role, false);
   await audit({ userId: user.id, actor: user.name, action: "auth.password_changed", entityType: "User", entityId: user.id, ip: await clientIp() });
   return { ok: "Mot de passe modifié. Les autres appareils ont été déconnectés." };
+}
+
+/** Déconnecte un téléphone de l'application mobile (repéré par le début de l'empreinte de sa session). */
+export async function revokePhoneAction(form: FormData): Promise<void> {
+  const ctx = await requireStaffNo2faCheck();
+  const ref = String(form.get("ref") ?? "");
+  if (!/^[0-9a-f]{16}$/.test(ref)) return;
+  const r = await db.session.deleteMany({ where: { userId: ctx.user.id, platform: { not: "" }, id: { startsWith: ref } } });
+  if (r.count) await audit({ userId: ctx.user.id, actor: ctx.user.name, action: "auth.phone_revoked", entityType: "User", entityId: ctx.user.id, ip: await clientIp() });
+  revalidatePath("/admin/securite");
 }
 
 export async function logoutAction(): Promise<void> {
