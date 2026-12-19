@@ -596,6 +596,13 @@ model Session {
   createdAt  DateTime  @default(now())
   ip         String    @default("")
   userAgent  String    @default("")
+  /// Application mobile du restaurant : « android » (vide = navigateur).
+  platform   String    @default("")
+  /// Jeton Firebase (FCM) du téléphone, pour les notifications.
+  pushToken  String    @default("")
+  /// Notifications voulues : { newOrder: bool, alerts: bool }.
+  notifyPrefs Json     @default("{}")
+  lastSeenAt DateTime?
 
   @@index([userId])
   @@index([customerId])

@@ -2,6 +2,7 @@ import "server-only";
 import { readConfig } from "./config";
 import { db } from "./db";
 import { sendMail } from "./mail";
+import { pushToRestaurant } from "./push";
 import { isOpenAt } from "./slots";
 
 /**
@@ -71,7 +72,6 @@ export async function runWatch(now = new Date()): Promise<{ problems: number }> 
 
     total += problems.length;
     const to = await recipients(r);
-    if (!to.length) continue;
 
     // État des alertes déjà envoyées (minute d'envoi, 0 = rien en cours).
     const prefix = `alert:${r.id}:`;
@@ -84,11 +84,13 @@ export async function runWatch(now = new Date()): Promise<{ problems: number }> 
     const solved = states.filter((s) => s.value > 0 && !problems.some((p) => prefix + p.key === s.key));
 
     if (due.length) {
-      await sendMail({ to, ...mail(r.name, `⚠ ${r.name} : ${due.map((p) => p.title).join(" · ")}`, due.map((p) => p.detail), false) });
+      if (to.length) await sendMail({ to, ...mail(r.name, `⚠ ${r.name} : ${due.map((p) => p.title).join(" · ")}`, due.map((p) => p.detail), false) });
+      await pushToRestaurant(r.id, "alerts", { channel: "alerts", title: `⚠ ${due.map((p) => p.title).join(" · ")}`, body: due[0]!.detail, data: { restaurantId: r.id } }).catch(() => 0);
       for (const p of due) await db.counter.upsert({ where: { key: prefix + p.key }, create: { key: prefix + p.key, value: nowMin }, update: { value: nowMin } });
     }
     if (solved.length) {
-      await sendMail({ to, ...mail(r.name, `✓ ${r.name} : problème résolu`, ["Tout fonctionne de nouveau normalement (imprimante, commandes et envois)."], true) });
+      await pushToRestaurant(r.id, "alerts", { channel: "alerts", title: `✓ ${r.name} : problème résolu`, body: "Tout fonctionne de nouveau normalement.", data: { restaurantId: r.id } }).catch(() => 0);
+      if (to.length) await sendMail({ to, ...mail(r.name, `✓ ${r.name} : problème résolu`, ["Tout fonctionne de nouveau normalement (imprimante, commandes et envois)."], true) });
       await db.counter.updateMany({ where: { key: { in: solved.map((s) => s.key) } }, data: { value: 0 } });
     }
   }

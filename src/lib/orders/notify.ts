@@ -18,6 +18,9 @@ export async function onOrderConfirmed(tx: Tx, order: { id: string; restaurantId
   const alerts = restaurant.alertEmails.length ? restaurant.alertEmails : restaurant.email ? [restaurant.email] : [];
   if (alerts.length && opts.alerts !== false) await enqueue("email", { kind: "restaurantNewOrder", orderId: order.id, to: alerts }, tx);
 
+  // Application mobile : pas pour les ventes de la caisse (alerts: false).
+  if (opts.alerts !== false) await enqueue("push", { kind: "newOrder", orderId: order.id }, tx);
+
   for (const w of restaurant.webhooks.filter((x) => x.events.includes("order.created"))) {
     await enqueue("webhook", { endpointId: w.id, event: "order.created", orderId: order.id, at: new Date().toISOString() }, tx);
   }

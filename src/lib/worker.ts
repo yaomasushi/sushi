@@ -11,7 +11,11 @@ import { cancelAbandonedPayments } from "./orders/manage";
 import { refreshBizPrintJobs, submitBizPrint } from "./print/bizprint";
 import { submitDirect } from "./print/direct";
 import { submitPrintNode } from "./print/printnode";
+import { pushToRestaurant } from "./push";
 import { purgeRateLimits } from "./rate-limit";
+import { MODE_LABELS } from "./catalog-constants";
+import { euros } from "./money";
+import { slotRange } from "./time";
 import { anonymizeInactiveCustomers } from "./retention";
 import { deliverWebhook } from "./webhooks";
 
@@ -43,6 +47,19 @@ const handlers: Record<JobType, JobHandler> = {
   printnode: (p) => submitPrintNode(p as { printJobId: string }),
   bizprint: (p) => submitBizPrint(p as { printJobId: string }),
   printdirect: (p) => submitDirect(p as { printJobId: string }),
+  // Application mobile du restaurant : « Nouvelle commande » sur les téléphones.
+  async push(p) {
+    const { orderId } = p as { kind: "newOrder"; orderId: string };
+    const o = await loadOrder(orderId);
+    if (!o) return;
+    const day = o.slotStart.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "2-digit", month: "2-digit" });
+    await pushToRestaurant(o.restaurantId, "newOrder", {
+      channel: "orders",
+      title: `🍣 Nouvelle commande N° ${o.dailyNumber} · ${euros(o.totalCents)}`,
+      body: [`${MODE_LABELS[o.mode]} ${day} ${slotRange(o.slotStart, o.slotEnd)}`, o.customerName, o.mode === "DELIVERY" ? o.city : ""].filter(Boolean).join(" · "),
+      data: { orderId: o.id, restaurantId: o.restaurantId },
+    });
+  },
 };
 
 const g = globalThis as unknown as { __ysWorker?: boolean };

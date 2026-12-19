@@ -6,8 +6,7 @@ import { ADMIN_RESTAURANT_COOKIE, authorize, logAction } from "@/lib/admin";
 import { requireStaff } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { can, canAccessRestaurant, restaurantScope } from "@/lib/permissions";
-import { INDEFINITE } from "@/lib/pause";
-import { addDays, localDate, zonedTime } from "@/lib/time";
+import { pauseUntilFor } from "@/lib/pause";
 
 export async function switchRestaurantAction(form: FormData) {
   const staff = await requireStaff();
@@ -30,15 +29,8 @@ export async function pauseOrdersAction(form: FormData) {
   const tz = restaurant.timezone;
   const duree = String(form.get("duree") ?? form.get("minutes") ?? "");
   const reason = String(form.get("reason") ?? "").trim().slice(0, 200);
-  const today = localDate(new Date(), tz);
-  let until: Date | null = null;
-  if (/^\d+$/.test(duree) && Number(duree) > 0) until = new Date(Date.now() + Math.min(Number(duree), 24 * 60) * 60_000);
-  else if (duree === "today") until = zonedTime(addDays(today, 1), "00:00", tz);
-  else if (duree === "date") {
-    const date = String(form.get("date") ?? "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > addDays(today, 366)) return;
-    until = zonedTime(addDays(date, 1), "00:00", tz); // date incluse
-  } else if (duree === "indefinite") until = INDEFINITE;
+  const until = pauseUntilFor(duree, String(form.get("date") ?? ""), tz);
+  if (until === undefined) return;
   // « Tous mes restaurants » : appliqué à chaque restaurant que la personne peut gérer.
   const ids = form.get("scope") === "all"
     ? (await db.restaurant.findMany({ where: restaurantScope(staff.actor), select: { id: true } })).map((r) => r.id).filter((id) => can(staff.actor, "orders.update", id))
