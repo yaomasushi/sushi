@@ -10,17 +10,25 @@ import { COLUMNS, testTicket } from "@/lib/print/ticket";
  * Poste d'impression du restaurant (agent Windows installé par code, ou agent/print-agent.mjs) :
  * il interroge le site toutes les 3 secondes et envoie les tickets en ESC/POS à l'imprimante
  * réseau (port 9100). Le site reste sur Vercel : c'est le poste qui vient chercher les tickets.
- *  - GET  : { job: { id, reference, data (base64) } | null, config: { address, scan, wait (secondes avant la prochaine visite) } }
+ *  - GET  : { job: { id, reference, data (base64) } | null, config: { address, scan, wait (secondes avant la prochaine visite), url? (nouvelle adresse du site) } }
  *  - POST : confirmation { jobId, ok, error? } ou rapport { report: { host, version, discovered[] } }
  */
 const TEST_JOB = "test";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
-  const printer = await printerByToken((await params).token);
+/** Adresse principale du site : un poste installé depuis une ancienne adresse y bascule tout seul (agent 1.5+). */
+function siteUrl(req: Request, token: string): string | undefined {
+  const home = (process.env.APP_URL ?? "").replace(/\/$/, "");
+  if (!home.startsWith("https://") || new URL(req.url).origin === home) return undefined;
+  return `${home}/api/print/agent/${token}`;
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const token = (await params).token;
+  const printer = await printerByToken(token);
   if (!printer) return json({ error: "Inconnu" }, 404);
   const info = (printer.agentInfo ?? {}) as { discovered?: unknown[]; uninstallRequestedAt?: string };
   // Première connexion du poste (aucun rapport) : il cherche tout de suite les imprimantes du réseau.
-  const config = { address: printer.address, scan: !!printer.scanRequestedAt || !info.discovered, wait: await agentPollSeconds(printer), uninstall: !!info.uninstallRequestedAt };
+  const config = { address: printer.address, scan: !!printer.scanRequestedAt || !info.discovered, wait: await agentPollSeconds(printer), uninstall: !!info.uninstallRequestedAt, url: siteUrl(req, token) };
   await autoCompleteOrders().catch(() => 0); // commandes terminées toutes seules après leur créneau
   if (config.uninstall) return json({ job: null, config });
 

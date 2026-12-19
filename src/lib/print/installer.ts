@@ -14,7 +14,7 @@
  * pour rester de simples chaînes JavaScript.
  */
 
-export const AGENT_VERSION = "1.4";
+export const AGENT_VERSION = "1.5";
 
 const INSTALL = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -224,6 +224,16 @@ while ($true) {
     $r = Invoke-Site 'GET' $null
     if ($r.config.uninstall) { Uninstall-Poste }
     if ($r.config.wait) { $pause = [int]$r.config.wait }
+    # Le site a changé d'adresse : on bascule sur la nouvelle, après avoir vérifié qu'elle répond.
+    if ($r.config.url -and $r.config.url -ne $url -and $r.config.url.StartsWith('https://')) {
+      try {
+        $old = $url
+        $url = $r.config.url
+        Invoke-Site 'GET' $null | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dir 'adresse.txt'), $url)
+        Write-Log ('Nouvelle adresse du site : ' + $url)
+      } catch { $url = $old }
+    }
     if ($r.config.scan -and ((Get-Date) - $lastScan).TotalSeconds -gt 20) {
       $lastScan = Get-Date
       $found = Find-Printers
