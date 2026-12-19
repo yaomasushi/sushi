@@ -25,7 +25,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
         <label className="flex items-center gap-2"><input type="checkbox" name="visible" defaultChecked={c?.visible ?? true} className="h-5 w-5" />Visible sur le site</label>
         <label className="flex items-start gap-2">
           <input type="checkbox" name="kind" value="EXTRAS" defaultChecked={c?.kind === "EXTRAS"} className="mt-1 h-5 w-5" />
-          <span>Catégorie « petits plus » : ses produits (sauces, wasabi, baguettes…) sont proposés dans le panier avant la validation.</span>
+          <span>Catégorie « condiments » : ses produits (sauces, wasabi, baguettes…) sont proposés dans le panier avant la validation.</span>
         </label>
         <SubmitButton>Enregistrer</SubmitButton>
       </ActionForm>

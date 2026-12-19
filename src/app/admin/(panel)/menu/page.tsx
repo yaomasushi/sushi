@@ -73,16 +73,16 @@ export default async function MenuPage() {
   );
 }
 
-/** Compléments (catégorie de type « petits plus ») : choix obligatoire et compléments offerts. */
+/** Condiments (catégorie de type « condiments ») : choix obligatoire et compléments offerts. */
 async function ExtrasSettings() {
   const { extras } = await getConfig();
   return (
     <details className="card p-5" open={extras.freePerOrder === 0 && extras.tiers.length === 0}>
       <summary className="cursor-pointer font-display text-3xl">Compléments à la commande</summary>
       <p className="mt-2 text-sm text-neutral-700">
-        Les compléments sont les produits des catégories de type « petits plus » (sauce soja, baguettes, serviettes, wasabi…).
+        Les condiments sont les produits des catégories de type « condiments » (sauce soja, baguettes, serviettes, wasabi…).
         À la fin de la commande en ligne, le client les choisit — ou répond « aucun complément », ce qui est imprimé sur le ticket.
-        Offerts : les moins chers restent payants, les plus chers sont offerts en premier. Chaque produit peut aussi en inclure (fiche produit, « petits plus offerts »).
+        Offerts : les moins chers restent payants, les plus chers sont offerts en premier. Chaque produit peut aussi en inclure (fiche produit, « condiments offerts »).
       </p>
       <ActionForm action={saveExtrasSettingsAction} className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="askAtCheckout" defaultChecked={extras.askAtCheckout} className="h-5 w-5" />Obliger le client à choisir ses compléments (ou « aucun complément ») avant de commander</label>

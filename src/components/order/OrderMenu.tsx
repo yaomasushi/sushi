@@ -79,11 +79,17 @@ export function OrderMenu({
     () => categories.filter((c) => c.kind === "EXTRAS").flatMap((c) => c.productIds.map((id) => byId.get(id)!).filter(Boolean)),
     [categories, byId],
   );
-  const treats = useMemo(
-    () => [...new Set((upsell?.categories ?? []).flatMap((slug) => categories.find((c) => c.slug === slug && c.kind !== "EXTRAS")?.productIds ?? []))]
-      .map((id) => byId.get(id)!).filter(Boolean),
-    [categories, byId, upsell],
-  );
+  // Petits plus : on propose d'abord les catégories absentes du panier (pas de boisson → des boissons),
+  // puis, si le client en a déjà, les autres produits de ces catégories qu'il n'a pas encore pris.
+  const treats = useMemo(() => {
+    const inCart = new Set(cart.items.map((i) => i.productId));
+    const groups = (upsell?.categories ?? []).map((slug) => categories.find((c) => c.slug === slug && c.kind !== "EXTRAS")?.productIds ?? []);
+    const missing = groups.filter((ids) => !ids.some((id) => inCart.has(id)));
+    const present = groups.filter((ids) => ids.some((id) => inCart.has(id)));
+    // Catégories mêlées (une boisson, un dessert, une boisson…) pour que chacune apparaisse dans la liste.
+    const mix = (gs: string[][]) => Array.from({ length: Math.max(0, ...gs.map((g) => g.length)) }, (_, i) => gs.map((g) => g[i])).flat().filter((id): id is string => !!id);
+    return [...new Set([...mix(missing), ...mix(present)])].map((id) => byId.get(id)!).filter(Boolean);
+  }, [categories, byId, upsell, cart.items]);
 
   // Mémorise le restaurant choisi (sélecteur multi-restaurant).
   useEffect(() => {

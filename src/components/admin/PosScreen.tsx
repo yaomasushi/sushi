@@ -209,7 +209,7 @@ export function PosScreen(props: {
               <button type="button" onClick={() => setPanel("discount")} className={`rounded-xl px-2 py-3 ${discount ? "bg-green-100 text-green-900" : "bg-neutral-100"}`}>{discount ? `Remise ${discount.type === "PERCENT" ? `${discount.value} %` : eur(discount.value)}` : "％ Remise"}</button>
               <button type="button" onClick={() => setPanel("note")} className={`rounded-xl px-2 py-3 ${notes ? "bg-sky-100 text-sky-900" : "bg-neutral-100"}`}>✏️ Note</button>
             </div>
-            {preview?.extrasDiscountCents ? <p className="flex justify-between text-sm"><span>Petits plus offerts</span><span>−{eur(preview.extrasDiscountCents)}</span></p> : null}
+            {preview?.extrasDiscountCents ? <p className="flex justify-between text-sm"><span>Condiments offerts</span><span>−{eur(preview.extrasDiscountCents)}</span></p> : null}
             {preview?.discountCents ? <p className="flex justify-between text-sm"><span>Remise</span><span>−{eur(preview.discountCents)}</span></p> : null}
             {preview?.error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{preview.error}</p>}
             <p className="flex items-baseline justify-between"><span className="text-lg font-bold">Total</span><span className="font-display text-4xl">{eur(total)}</span></p>

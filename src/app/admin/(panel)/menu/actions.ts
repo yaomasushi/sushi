@@ -195,7 +195,7 @@ const ProductInput = z.object({
   badges: z.array(z.string().max(30)).max(20),
   isAlcohol: z.boolean(),
   maxQuantity: z.string(),
-  includedExtras: z.coerce.number().int().min(0, "Petits plus offerts invalides").max(50),
+  includedExtras: z.coerce.number().int().min(0, "Condiments offerts invalides").max(50),
   availablePickup: z.boolean(),
   availableDelivery: z.boolean(),
   availableDineIn: z.boolean(),

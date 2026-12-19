@@ -206,7 +206,7 @@ export function ProductEditor({ initial, categories, badges, vatRates, restauran
           <label className="flex min-h-10 items-center gap-2"><input type="checkbox" name="availableDinner" defaultChecked={initial.availableDinner} className="h-5 w-5" />Le soir</label>
           <label className="flex min-h-10 items-center gap-2"><input type="checkbox" name="isAlcohol" defaultChecked={initial.isAlcohol} className="h-5 w-5" />Contient de l'alcool (mention légale + 18 ans)</label>
           <div>
-            <label className="label" htmlFor="incx">« Petits plus » offerts avec ce produit</label>
+            <label className="label" htmlFor="incx">Condiments offerts avec ce produit</label>
             <input id="incx" name="includedExtras" type="number" min={0} max={50} defaultValue={initial.includedExtras} className="input" />
             <p className="mt-1 text-xs text-neutral-600">Ex. 2 : deux sauces (ou wasabi, gingembre…) offertes par exemplaire commandé.</p>
           </div>

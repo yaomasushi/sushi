@@ -28,7 +28,7 @@ async function saveSettings(_: Result, form: FormData): Promise<Result> {
   const str = (k: string, max: number) => String(form.get(k) ?? "").trim().slice(0, max);
   const data = {
     brandName: str("brandName", 60) || "Mon restaurant",
-    extrasLabel: str("extrasLabel", 40) || "Les petits plus",
+    extrasLabel: str("extrasLabel", 40) || "Condiments",
     ...Object.fromEntries(LEGAL.map((k) => [k, str(k, 200)])),
     content: {
       heroTitle: str("heroTitle", 80), heroTagline: str("heroTagline", 200), intro: str("intro", 1500), commitment: str("commitment", 1500), heroImageId,
