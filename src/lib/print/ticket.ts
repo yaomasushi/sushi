@@ -56,7 +56,7 @@ export function buildTicket(o: FullOrder, copyLabel?: string): Ticket {
   L.push({ kind: "rule" });
   for (const l of o.lines) {
     const opts = (l.options as unknown as OrderLineOption[]).map((x) => `+ ${x.name}`);
-    L.push({ kind: "item", qty: l.quantity, name: l.name, price: euros(l.totalCents), details: [...(l.variantLabel ? [l.variantLabel] : []), ...opts] });
+    L.push({ kind: "item", qty: l.quantity, name: l.name, price: l.totalCents ? euros(l.totalCents) : "offert", details: [...(l.variantLabel ? [l.variantLabel] : []), ...opts] });
   }
   // Le client a répondu « aucun complément » : la cuisine n'ajoute ni sauce ni baguettes.
   if (o.extrasDeclined) L.push({ kind: "text", text: "SANS COMPLÉMENTS (ni sauce, ni baguettes)", bold: true });
@@ -277,7 +277,7 @@ export function buildReceipt(o: FullOrder, legal: Legal, duplicate = false): Tic
   L.push({ kind: "rule" });
   for (const l of o.lines) {
     const opts = (l.options as unknown as OrderLineOption[]).map((x) => `+ ${x.name}`);
-    L.push({ kind: "item", qty: l.quantity, name: l.name, price: euros(l.totalCents), details: [...(l.variantLabel ? [l.variantLabel] : []), ...opts] });
+    L.push({ kind: "item", qty: l.quantity, name: l.name, price: l.totalCents ? euros(l.totalCents) : "offert", details: [...(l.variantLabel ? [l.variantLabel] : []), ...opts] });
   }
   L.push({ kind: "rule" });
   if (o.extrasDiscountCents) L.push({ kind: "pair", left: "Condiments offerts", right: `-${euros(o.extrasDiscountCents)}` });
