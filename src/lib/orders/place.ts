@@ -131,7 +131,7 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
   const taken = await slotCounts(restaurant.id, now);
   const days = markDeliveryCap(computeSlots({
     now, settings: restaurant, hours: restaurant.openingHours, closures: restaurant.closures,
-    extraMinutes: zone?.etaMinutes ?? 0, taken,
+    extraMinutes: zone?.etaMinutes ?? 0, pickup: input.mode !== "DELIVERY", taken,
   }), input.mode === "DELIVERY" ? restaurant.maxDeliveriesPerSlot : null, input.mode === "DELIVERY" && restaurant.maxDeliveriesPerSlot ? await slotCounts(restaurant.id, now, "DELIVERY") : null);
   const slot = findAvailableSlot(days, new Date(input.slotStart).toISOString());
   if (!slot) return fail("Ce créneau n'est plus disponible, merci d'en choisir un autre.", "SLOT_UNAVAILABLE");

@@ -75,6 +75,15 @@ describe("créneaux et horaires", () => {
     expect(soir.label).toBe("18h00-18h15"); // 17:30 + 20 min = 17:50, aligné sur la grille de 15 min
   });
 
+  it("retrait : commande possible jusqu'21h00 pour le créneau 21h00-21h30 (prête à 21h20), pas en livraison", () => {
+    const s30 = { ...settings, slotMinutes: 30 };
+    const at = (hhmm: string, pickup: boolean) => computeSlots({ now: zonedTime("2026-10-17", hhmm), settings: s30, hours, closures: [], pickup }).find((d) => d.date === "2026-10-17")?.slots ?? [];
+    expect(at("21:00", true).map((x) => x.label)).toEqual(["21h00-21h30"]);
+    expect(at("21:01", true).filter((x) => x.label === "21h00-21h30")).toEqual([]);
+    expect(at("20:40", false).map((x) => x.label)).toEqual(["21h00-21h30"]);
+    expect(at("20:41", false).filter((x) => x.label === "21h00-21h30")).toEqual([]);
+  });
+
   it("ajoute le délai de livraison de la zone", () => {
     const now = zonedTime("2026-10-17", "11:02");
     const days = computeSlots({ now, settings, hours, closures: [], extraMinutes: 30 });

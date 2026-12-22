@@ -6,7 +6,10 @@ import { addDays, hhmmOf, localDate, localHHMM, localWeekday, minutesOf, zonedTi
  * `slotMinutes`. Un créneau est proposé si :
  *  - le restaurant n'est ni en pause (« fermer les commandes maintenant ») ni fermé ce jour-là ;
  *  - il commence au moins `prepMinutes` après l'ouverture de la plage ;
- *  - il laisse le temps de préparer (et de livrer) depuis maintenant ;
+ *  - il laisse le temps de préparer (et de livrer) depuis maintenant ; en retrait,
+ *    un créneau déjà commencé reste proposé tant que la commande peut être prête
+ *    `PICKUP_READY_BEFORE_END` minutes avant sa fin (créneau 21h00-21h30 : commande
+ *    possible jusqu'à 21h00 avec 20 min de préparation, prête à 21h20) ;
  *  - il n'est pas complet (`maxOrdersPerSlot`).
  * Tous les calculs se font dans le fuseau du restaurant (heure d'été comprise).
  */
@@ -61,7 +64,12 @@ export interface SlotQuery {
   extraMinutes?: number;
   /** Nombre de commandes déjà prises par début de créneau (clé : ISO). */
   taken?: Map<string, number>;
+  /** Retrait (ou sur place) : le client vient chercher, voir PICKUP_READY_BEFORE_END. */
+  pickup?: boolean;
 }
+
+/** En retrait, la commande doit être prête au moins ce nombre de minutes avant la fin du créneau. */
+export const PICKUP_READY_BEFORE_END = 10;
 
 export function isPaused(settings: Pick<SlotSettings, "ordersPausedUntil">, now: Date): boolean {
   return !!settings.ordersPausedUntil && settings.ordersPausedUntil.getTime() > now.getTime();
@@ -115,8 +123,8 @@ export function computeSlots(q: SlotQuery): SlotDay[] {
       for (let m = firstAligned; m <= last; m += step) {
         if (isClosedDuring(date, m, m + step, closures)) continue;
         const start = zonedTime(date, hhmmOf(m), tz);
-        if (start.getTime() < earliest) continue;
         const end = new Date(start.getTime() + step * 60_000);
+        if (q.pickup ? end.getTime() - PICKUP_READY_BEFORE_END * 60_000 < earliest : start.getTime() < earliest) continue;
         const count = q.taken?.get(start.toISOString()) ?? 0;
         const full = settings.maxOrdersPerSlot !== null && count >= settings.maxOrdersPerSlot;
         slots.push({ start, end, label: `${hhmmOf(m).replace(":", "h")}-${hhmmOf(m + step).replace(":", "h")}`, period: r.period, full });

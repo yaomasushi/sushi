@@ -24,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 
   const days = markDeliveryCap(computeSlots({
     now, settings: r, hours: r.openingHours, closures: r.closures,
-    extraMinutes: zone?.etaMinutes ?? 0, taken: await slotCounts(r.id, now),
+    extraMinutes: zone?.etaMinutes ?? 0, pickup: mode !== "DELIVERY", taken: await slotCounts(r.id, now),
   }), mode === "DELIVERY" ? r.maxDeliveriesPerSlot : null, mode === "DELIVERY" && r.maxDeliveriesPerSlot ? await slotCounts(r.id, now, "DELIVERY") : null);
   const today = localDate(now, r.timezone);
   const { t, locale } = await getI18n();
