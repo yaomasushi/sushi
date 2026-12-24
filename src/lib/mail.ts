@@ -4,7 +4,7 @@ import nodemailer from "nodemailer";
 
 /**
  * Envoi d'e-mails transactionnels :
- *  - Resend (RESEND_API_KEY) ;
+ *  - Resend (RESEND_API_KEY), expéditeur RESEND_FROM (adresse du domaine vérifié chez Resend), sinon MAIL_FROM ;
  *  - sinon SMTP (SMTP_URL, ex. smtps://user:pass@smtp.example.com:465) ;
  *  - sinon (développement) : écrit le message dans storage/mails/ et l'affiche dans la console.
  */
@@ -25,12 +25,16 @@ export async function sendMail(mail: Mail): Promise<void> {
 
   if (process.env.RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {
+      signal: AbortSignal.timeout(15_000),
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: from(), to, subject: mail.subject, html: mail.html, text: mail.text, reply_to: mail.replyTo }),
-    });
-    if (!res.ok) throw new Error(`Resend ${res.status} : ${await res.text()}`);
-    return;
+      body: JSON.stringify({ from: process.env.RESEND_FROM || from(), to, subject: mail.subject, html: mail.html, text: mail.text, reply_to: mail.replyTo }),
+    }).catch((e: Error) => e);
+    if (!(res instanceof Error) && res.ok) return;
+    const error = res instanceof Error ? `Resend injoignable : ${res.message}` : `Resend ${res.status} : ${await res.text()}`;
+    // Secours : l'ancien envoi SMTP (Gmail), s'il est configuré.
+    if (!process.env.SMTP_URL) throw new Error(error);
+    console.error(`[mail] ${error} — envoi par SMTP`);
   }
 
   if (process.env.SMTP_URL) {
