@@ -2,10 +2,10 @@ import { getT } from "@/i18n/server";
 import { purgeSessions } from "./auth/session-purge";
 import { readConfig } from "./config";
 import { db } from "./db";
-import { customerConfirmation, customerStatusChange, restaurantNewOrder } from "./emails";
+import { customerConfirmation, customerStatusChange, restaurantNewOrder, welcomeMail } from "./emails";
 import { runJobs, type JobHandler, type JobType } from "./jobs";
 import { sendMail } from "./mail";
-import { expireInactivePoints } from "./loyalty";
+import { expireInactivePoints, loyaltySettings } from "./loyalty";
 import { loadOrder } from "./orders/load";
 import { cancelAbandonedPayments } from "./orders/manage";
 import { refreshBizPrintJobs, submitBizPrint } from "./print/bizprint";
@@ -25,11 +25,22 @@ import { deliverWebhook } from "./webhooks";
  * les 3 secondes et fait le ménage périodique.
  */
 
-type EmailPayload = { kind: "customerConfirmation" | "restaurantNewOrder" | "customerStatus"; orderId: string; to?: string[]; status?: string };
+type EmailPayload =
+  | { kind: "customerConfirmation" | "restaurantNewOrder" | "customerStatus"; orderId: string; to?: string[]; status?: string }
+  /** Confirmation de création du compte client (après le choix du premier mot de passe). */
+  | { kind: "customerWelcome"; customerId: string; locale: string };
 
 const handlers: Record<JobType, JobHandler> = {
   async email(p) {
-    const { kind, orderId, to, status } = p as EmailPayload;
+    if ((p as EmailPayload).kind === "customerWelcome") {
+      const { customerId, locale } = p as Extract<EmailPayload, { kind: "customerWelcome" }>;
+      const customer = await db.customer.findUnique({ where: { id: customerId }, select: { email: true, anonymizedAt: true } });
+      if (!customer || customer.anonymizedAt) return;
+      const [settings, loyalty] = await Promise.all([db.siteSettings.findUnique({ where: { id: 1 }, select: { brandName: true } }), loyaltySettings()]);
+      await sendMail({ to: customer.email, ...welcomeMail({ t: await getT(locale), locale, brand: settings?.brandName ?? "" }, loyalty) });
+      return;
+    }
+    const { kind, orderId, to, status } = p as Exclude<EmailPayload, { kind: "customerWelcome" }>;
     const order = await loadOrder(orderId);
     if (!order) return;
     // Client : langue de sa commande. Restaurant : langue par défaut du site.

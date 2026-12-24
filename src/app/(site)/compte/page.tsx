@@ -18,9 +18,9 @@ import { PasswordInput } from "@/components/PasswordInput";
 export const metadata: Metadata = { robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ supprime?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ supprime?: string; bienvenue?: string }> }) {
   const c = await getCustomer();
-  const deleted = (await searchParams).supprime;
+  const { supprime: deleted, bienvenue: welcome } = await searchParams;
   const { t } = await getI18n();
   if (!(await getConfig()).customers.accountsEnabled && !c) {
     return <div className="mx-auto max-w-xl px-4 py-16 text-center"><h1 className="text-5xl">{t("account.title")}</h1><p className="mt-3 text-neutral-700">{t("account.disabled")}</p></div>;
@@ -69,6 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <h1 className="me-auto text-5xl">{t("account.hello", { name: c.firstName || "" })}</h1>
         <form action={customerLogoutAction}><button className="btn-ghost">{t("account.logout")}</button></form>
       </div>
+      {welcome && <p className="rounded-xl bg-green-50 p-3 text-green-800"><strong className="font-semibold">{t("account.welcomeDone")}</strong> {t("account.welcomeMailSent")}</p>}
 
       {(() => {
         const last = orders.find((o) => o.status !== "CANCELLED");
