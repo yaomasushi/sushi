@@ -3,6 +3,7 @@
 import { actorOf, authorize, logAction } from "@/lib/admin";
 import { clientIp } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { cancelKioskCart, openKioskCarts } from "@/lib/kiosk";
 import { findPosCustomer, posToday, previewSale, queuePrinterJob, RECEIPT_METHODS, sellAtCounter, type PosSaleResult } from "@/lib/pos";
 
 type Result = { ok: true; message: string } | { ok: false; message: string };
@@ -75,4 +76,18 @@ export async function posDrawerAction(restaurantId: string, printerId: string, r
   await db.$transaction((tx) => queuePrinterJob(tx, printer, anchor.id, "DRAWER"));
   await logAction(staff, "pos.drawer", "Restaurant", restaurantId, restaurantId, { reason: reason.slice(0, 200) });
   return { ok: true, message: "Tiroir ouvert." };
+}
+
+/** Commandes de la borne en attente d'encaissement. */
+export async function posKioskCartsAction(restaurantId: string) {
+  await authorize("pos.sell", restaurantId);
+  return openKioskCarts(restaurantId);
+}
+
+/** Commande de la borne abandonnée (client parti sans payer). */
+export async function posKioskCancelAction(restaurantId: string, cartId: string): Promise<Result> {
+  const staff = await authorize("pos.sell", restaurantId);
+  if (!(await cancelKioskCart(cartId, restaurantId))) return { ok: false, message: "Commande introuvable ou déjà traitée." };
+  await logAction(staff, "pos.kiosk_cancel", "KioskCart", cartId, restaurantId, {});
+  return { ok: true, message: "Commande de la borne retirée." };
 }

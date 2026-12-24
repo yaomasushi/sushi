@@ -198,6 +198,7 @@ model Restaurant {
   openingHours   OpeningHour[]
   closures       ClosurePeriod[]
   specialHours   SpecialHours[]
+  kioskCarts     KioskCart[]
   zones          DeliveryZone[]
   paymentMethods RestaurantPaymentMethod[]
   printers       Printer[]
@@ -252,6 +253,25 @@ model SpecialHours {
   reason       String     @default("")
 
   @@index([restaurantId, date])
+}
+
+/// Commande passée sur la borne, en attente d'encaissement au comptoir.
+/// La caisse la reprend : la vente (ticket chaîné, cuisine) est alors une vente de caisse normale.
+model KioskCart {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  number       Int // n° du jour affiché au client (« Borne n° 12 »)
+  mode         ServiceMode
+  lines        Json // [{ productId, variantId, optionIds, quantity }]
+  extrasDeclined Boolean  @default(false)
+  totalCents   Int
+  status       String     @default("OPEN") // OPEN | PAID | CANCELLED
+  orderId      String?
+  createdAt    DateTime   @default(now())
+  closedAt     DateTime?
+
+  @@index([restaurantId, status, createdAt])
 }
 
 model DeliveryZone {

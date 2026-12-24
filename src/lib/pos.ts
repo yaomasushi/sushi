@@ -10,6 +10,7 @@ import { balanceOf, onLoyaltyStatus } from "./loyalty";
 import { catalogMap, loadMenu } from "./menu";
 import { onOrderConfirmed } from "./orders/notify";
 import { GENESIS, POS_METHODS, settle, ticketHash } from "./pos-rules";
+import { markKioskCartPaid } from "./kiosk";
 import { addDays, localDate, localHHMM, zonedTime } from "./time";
 
 export { POS_METHODS, settle, ticketHash, type PosMethod } from "./pos-rules";
@@ -45,6 +46,8 @@ export const PosSaleInput = z.object({
   receiptPrinterId: z.string().max(40).nullish(),
   printReceipt: z.boolean().default(false),
   extrasDeclined: z.boolean().default(false),
+  /** Commande de la borne reprise à la caisse. */
+  kioskCartId: z.string().max(40).nullish(),
 });
 export type PosSaleInput = z.infer<typeof PosSaleInput>;
 
@@ -137,6 +140,8 @@ export async function sellAtCounter(raw: unknown, actor: { userId: string; label
   const receiptPrinter = input.receiptPrinterId
     ? await db.printer.findFirst({ where: { id: input.receiptPrinterId, restaurantId: restaurant.id, active: true, method: { in: [...RECEIPT_METHODS] } } })
     : null;
+  const kiosk = input.kioskCartId ? await db.kioskCart.findFirst({ where: { id: input.kioskCartId, restaurantId: restaurant.id }, select: { number: true, status: true } }) : null;
+  if (input.kioskCartId && kiosk?.status !== "OPEN") return { ok: false, message: "Cette commande de la borne a déjà été encaissée ou retirée." };
   const status = input.sendToKitchen ? ((await readConfig()).orders.acceptToPreparing ? "PREPARING" : "ACCEPTED") : "COMPLETED";
 
   const order = await db.$transaction(async (tx) => {
@@ -159,7 +164,7 @@ export async function sellAtCounter(raw: unknown, actor: { userId: string; label
         source: "POS", status, paymentStatus: "PAID", paymentMethod: primary, mode: input.mode, period,
         slotStart: now, slotEnd: now, placedAt: now, acceptedAt: now, completedAt: status === "COMPLETED" ? now : null,
         customerId: customer?.id ?? null,
-        customerName: customer ? `${customer.firstName} ${customer.lastName}`.trim() : input.table ? `Table ${input.table}` : "Comptoir",
+        customerName: customer ? `${customer.firstName} ${customer.lastName}`.trim() : kiosk ? `Borne n° ${kiosk.number}` : input.table ? `Table ${input.table}` : "Comptoir",
         customerPhone: customer?.phone ?? "", customerEmail: "",
         notes: input.notes, promoCode: cart.promoApplied ?? "",
         subtotalCents: cart.subtotalCents, discountCents: cart.discountCents, extrasDiscountCents: cart.extrasDiscountCents,
@@ -171,6 +176,9 @@ export async function sellAtCounter(raw: unknown, actor: { userId: string; label
         statusEvents: { create: { from: null, to: status, userId: actor.userId, actor: actor.label, note: "Vente au comptoir" } },
       },
     });
+    if (input.kioskCartId && (await markKioskCartPaid(tx, input.kioskCartId, restaurant.id, created.id, now)) === null) {
+      throw new Error("Cette commande de la borne a déjà été encaissée.");
+    }
     // Ticket de préparation (imprimantes en impression automatique), sans e-mail d'alerte.
     await onOrderConfirmed(tx, created, { alerts: false, print: input.sendToKitchen });
     if (receiptPrinter && input.printReceipt) await queuePrinterJob(tx, receiptPrinter, created.id, "RECEIPT");

@@ -25,6 +25,7 @@ const NAV: { href: string; label: string; perm?: Permission; icon: string }[] = 
   { href: "/admin/compta", label: "Comptabilité", perm: "accounting.view", icon: "📊" },
   { href: "/admin/configuration", label: "Configuration", perm: "tech.config", icon: "🎛️" },
   { href: "/admin/caisse", label: "Caisse", perm: "pos.sell", icon: "💶" },
+  { href: "/admin/borne", label: "Borne de commande", perm: "pos.sell", icon: "📟" },
   { href: "/admin/cuisine", label: "Écran cuisine", perm: "orders.view", icon: "👨‍🍳" },
 ];
 

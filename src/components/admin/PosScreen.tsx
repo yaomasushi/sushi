@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
-  posDrawerAction, posFindCustomerAction, posPreviewAction, posReceiptAction, posReprintAction, posSaleAction, posTodayAction,
+  posDrawerAction, posFindCustomerAction, posKioskCancelAction, posKioskCartsAction, posPreviewAction, posReceiptAction, posReprintAction, posSaleAction, posTodayAction,
 } from "@/app/admin/(print)/caisse/actions";
 import { setOrderStatus } from "@/app/admin/(panel)/commandes/actions";
 import { MODE_LABELS, PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/lib/catalog-constants";
@@ -23,6 +23,7 @@ export interface PosProduct {
   optionGroups: { id: string; name: string; minSelect: number; maxSelect: number; options: { id: string; name: string; priceDeltaCents: number }[] }[];
 }
 interface Category { id: string; name: string; kind: string; productIds: string[] }
+interface KioskCart { id: string; number: number; mode: "DINE_IN" | "PICKUP"; totalCents: number; extrasDeclined: boolean; createdAt: string; lines: { productId: string; variantId?: string | null; optionIds?: string[]; quantity: number }[] }
 interface Line { key: string; productId: string; variantId: string | null; optionIds: string[]; quantity: number; name: string; detail: string; unitCents: number }
 type Method = "CASH" | "CARD_TERMINAL" | "MEAL_VOUCHER_PAPER" | "MEAL_VOUCHER_CARD";
 interface Customer { id: string; firstName: string; lastName: string; phone: string; cardNumber: string | null; points: number }
@@ -73,7 +74,16 @@ export function PosScreen(props: {
   const [discount, setDiscount] = useState<Discount>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [picking, setPicking] = useState<PosProduct | null>(null);
-  const [panel, setPanel] = useState<null | "pay" | "discount" | "customer" | "online" | "today" | "settings" | "note">(null);
+  const [panel, setPanel] = useState<null | "pay" | "discount" | "customer" | "online" | "today" | "settings" | "note" | "kiosk">(null);
+  // Commandes de la borne en attente d'encaissement (rafraîchies toutes les 10 s).
+  const [kioskCarts, setKioskCarts] = useState<KioskCart[]>([]);
+  const [kioskCart, setKioskCart] = useState<KioskCart | null>(null);
+  const loadKiosk = useCallback(() => { posKioskCartsAction(restaurantId).then(setKioskCarts).catch(() => {}); }, [restaurantId]);
+  useEffect(() => {
+    loadKiosk();
+    const id = setInterval(() => { if (document.visibilityState === "visible") loadKiosk(); }, 10_000);
+    return () => clearInterval(id);
+  }, [loadKiosk]);
   const [done, setDone] = useState<null | { orderId: string; number: number; dailyNumber: number; totalCents: number; changeCents: number; receipt: boolean }>(null);
   const [toast, setToast] = useState("");
   const [search, setSearch] = useState("");
@@ -119,7 +129,24 @@ export function PosScreen(props: {
     if (p.variants.length > 1 || p.optionGroups.length) setPicking(p);
     else add(p, p.variants[0]?.id ?? null, []);
   };
-  const reset = () => { setLines([]); setDiscount(null); setCustomer(null); setTable(""); setNotes(""); setPreview(null); };
+  const reset = () => { setLines([]); setDiscount(null); setCustomer(null); setTable(""); setNotes(""); setPreview(null); setKioskCart(null); };
+  /** Reprend une commande de la borne dans le ticket (prix recalculés par le serveur à l'encaissement). */
+  const loadKioskCart = (c: KioskCart) => {
+    const next: Line[] = [];
+    for (const l of c.lines) {
+      const p = byId.get(l.productId);
+      if (!p) continue;
+      const v = p.variants.find((x) => x.id === l.variantId);
+      const opts = p.optionGroups.flatMap((g) => g.options).filter((o) => (l.optionIds ?? []).includes(o.id));
+      next.push({ key: `${p.id}|${l.variantId ?? ""}|${[...(l.optionIds ?? [])].sort().join(",")}`, productId: p.id, variantId: l.variantId ?? null, optionIds: l.optionIds ?? [], quantity: l.quantity,
+        name: p.name, detail: [v?.label, ...opts.map((o) => o.name)].filter(Boolean).join(" · "), unitCents: (v?.priceCents ?? p.priceCents) + opts.reduce((a, o) => a + o.priceDeltaCents, 0) });
+    }
+    reset();
+    setLines(next);
+    if ((c.mode === "DINE_IN" && props.modes.dineIn) || (c.mode === "PICKUP" && props.modes.pickup)) setMode(c.mode);
+    setKioskCart(c);
+    setPanel(null);
+  };
 
   const visible = search.trim()
     ? products.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -146,6 +173,9 @@ export function PosScreen(props: {
           <button type="button" onClick={() => setPanel("online")} className={`relative rounded-xl px-4 py-2 font-bold ${newOnline ? "animate-pulse bg-brand-600" : "bg-white/10"}`}>
             🌐 Commandes en ligne {online.length > 0 && <span className="ml-1 rounded-full bg-white px-2 text-ink">{online.length}</span>}
             <span className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ${connected ? "bg-green-400" : "bg-red-500"}`} />
+          </button>
+          <button type="button" onClick={() => { loadKiosk(); setPanel("kiosk"); }} className={`rounded-xl px-4 py-2 font-bold ${kioskCarts.length ? "animate-pulse bg-amber-400 text-ink" : "bg-white/10"}`}>
+            📟 Borne {kioskCarts.length > 0 && <span className="ml-1 rounded-full bg-ink px-2 text-white">{kioskCarts.length}</span>}
           </button>
           <button type="button" onClick={() => setPanel("today")} className="rounded-xl bg-white/10 px-4 py-2 font-bold">🧾 Tickets du jour</button>
           <button type="button" onClick={() => setPanel("settings")} className="rounded-xl bg-white/10 px-3 py-2 font-bold" aria-label="Réglages">⚙️</button>
@@ -184,6 +214,7 @@ export function PosScreen(props: {
           <div className="flex items-center gap-2 border-b px-3 py-2">
             <span className="font-display text-xl">Ticket</span>
             <span className="text-sm text-neutral-500">{MODE_LABELS[mode]}{table && mode === "DINE_IN" ? ` · Table ${table}` : ""}</span>
+            {kioskCart && <span className="rounded-full bg-amber-100 px-2 text-sm font-bold text-amber-900">Borne n° {kioskCart.number}</span>}
             {lines.length > 0 && <button type="button" onClick={reset} className="ml-auto rounded-lg bg-neutral-100 px-3 py-1 text-sm font-bold text-red-700">Vider</button>}
           </div>
           <ul className="flex-1 divide-y overflow-y-auto">
@@ -226,13 +257,34 @@ export function PosScreen(props: {
             const r = await posSaleAction({
               ...payload(), table: mode === "DINE_IN" ? table : "", notes, customerId: customer?.id ?? null, payments,
               sendToKitchen: settings.sendToKitchen, receiptPrinterId: settings.printerId || null, printReceipt,
+              kioskCartId: kioskCart?.id ?? null, extrasDeclined: kioskCart?.extrasDeclined ?? false,
             });
             if (!r.ok) return r.message;
             setPanel(null);
             setDone({ orderId: r.orderId, number: r.number, dailyNumber: r.dailyNumber, totalCents: r.totalCents, changeCents: r.changeCents, receipt: printReceipt && !!settings.printerId });
             reset();
+            loadKiosk();
             return null;
           }} />
+      )}
+      {panel === "kiosk" && (
+        <Modal title="Commandes de la borne" onClose={() => setPanel(null)} wide>
+          {kioskCarts.length === 0 && <p className="py-6 text-center text-neutral-500">Aucune commande en attente.</p>}
+          <ul className="space-y-2">
+            {kioskCarts.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-neutral-100 p-3">
+                <span className="font-display text-4xl">n° {c.number}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{MODE_LABELS[c.mode]} · {eur(c.totalCents)}</span>
+                  <span className="block truncate text-sm text-neutral-600">{c.lines.map((l) => `${l.quantity}× ${byId.get(l.productId)?.name ?? "?"}`).join(", ")}</span>
+                  <span className="block text-xs text-neutral-500">{new Date(c.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}</span>
+                </span>
+                <button type="button" onClick={() => loadKioskCart(c)} className="rounded-xl bg-green-600 px-5 py-3 text-lg font-bold text-white">Encaisser</button>
+                <button type="button" onClick={async () => { const r = await posKioskCancelAction(restaurantId, c.id); flash(r.message); loadKiosk(); }} className="rounded-xl bg-white px-3 py-3 text-sm font-bold text-red-700">Retirer</button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
       )}
       {panel === "discount" && <DiscountPanel value={discount} onClose={() => setPanel(null)} onSave={(d) => { setDiscount(d); setPanel(null); }} />}
       {panel === "note" && (
