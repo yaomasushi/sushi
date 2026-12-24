@@ -107,5 +107,6 @@ export async function agentPollSeconds(p: { restaurantId: string; address: strin
   const m = minutesOf(localHHMM(now, r.timezone));
   const open = rangesOn(day, r.openingHours, r.specialHours).some((h) => m >= minutesOf(h.opens) - 60 && m <= minutesOf(h.closes) + 60);
   // Hors service : toutes les 30 minutes, pour que la base de données puisse se mettre en veille (quota gratuit).
-  return open ? 4 : 1800;
+  // En service : toutes les 8 s (quota de calcul de l'hébergement : chaque passage réveille une fonction).
+  return open ? 8 : 1800;
 }
