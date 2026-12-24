@@ -9,6 +9,29 @@ import { db } from "@/lib/db";
 
 type Result = { ok?: string; error?: string } | undefined;
 
+/** E-mail de test (vérifier que les envois partent) ; vide aussi la file d'envoi en attente. */
+export async function sendTestMailAction(_: Result, form: FormData): Promise<Result> {
+  const staff = await authorize("tech.config");
+  const to = str(form, "to").toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { error: "Adresse e-mail invalide." };
+  const { sendMail } = await import("@/lib/mail");
+  const at = new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
+  try {
+    const via = await sendMail({
+      to, subject: "Test d'envoi — Yaoma Sushi",
+      html: `<p>Cet e-mail de test a été envoyé depuis l'administration du site le ${at}.</p><p>S'il est arrivé dans les courriers indésirables, marquez-le « Non spam ».</p>`,
+      text: `E-mail de test envoyé depuis l'administration du site le ${at}.`,
+    });
+    const { drainJobs } = await import("@/lib/worker");
+    const pending = await drainJobs().catch(() => 0);
+    await logAction(staff, "config.test_mail", "Config", "mail", null, { to, via });
+    const label = via === "resend" ? `par Resend (${process.env.RESEND_FROM || process.env.MAIL_FROM || ""})` : via === "smtp" ? `par le serveur SMTP (${process.env.MAIL_FROM || ""}) — Resend n'est pas utilisé` : "en mode développement (fichier local)";
+    return { ok: `E-mail envoyé à ${to} ${label}.${pending ? ` ${pending} envoi(s) en attente traité(s).` : ""}` };
+  } catch (e) {
+    return { error: `Échec de l'envoi : ${(e as Error).message}` };
+  }
+}
+
 const bool = (f: FormData, k: string) => f.get(k) === "on";
 const int = (f: FormData, k: string) => Number(f.get(k));
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();

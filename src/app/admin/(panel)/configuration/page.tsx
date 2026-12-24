@@ -7,7 +7,7 @@ import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/lib/catalog-constants";
 import { getConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { saveConfigAction, saveRestaurantServicesAction } from "./actions";
+import { saveConfigAction, saveRestaurantServicesAction, sendTestMailAction } from "./actions";
 
 export const metadata = { title: "Configuration" };
 
@@ -85,6 +85,15 @@ export default async function ConfigurationPage() {
           </tbody>
         </table>
         <p className="mt-2 text-sm text-neutral-600">Menu propre à chaque restaurant : <Link href="/admin/menu" className="underline">Menu & ruptures</Link> (« Au menu / Retiré », « Affichée ici / Masquée ici ») et la case « Restaurants » de chaque fiche produit.</p>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-3xl">E-mails : test d'envoi</h2>
+        <p className="text-sm text-neutral-600">Envoie un e-mail de test pour vérifier que les e-mails du site (confirmations, création de compte…) partent bien.</p>
+        <ActionForm action={sendTestMailAction} className="mt-3 flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1"><label className="label" htmlFor="tm-to">Adresse</label><input id="tm-to" name="to" type="email" required defaultValue={staff.user.email} className="input" /></div>
+          <SubmitButton pendingLabel="Envoi…">Envoyer un e-mail de test</SubmitButton>
+        </ActionForm>
       </section>
 
       <ActionForm action={saveConfigAction} className="space-y-6">
