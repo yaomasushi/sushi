@@ -84,6 +84,15 @@ describe("créneaux et horaires", () => {
     expect(at("20:41", false).filter((x) => x.label === "21h00-21h30")).toEqual([]);
   });
 
+  it("horaires exceptionnels : remplacent ceux de la semaine à leur date seulement", () => {
+    const s30 = { ...settings, slotMinutes: 30 };
+    const specials = [{ date: "2026-10-17", opens: "10:00", closes: "15:30", period: "LUNCH" as const }];
+    const days = computeSlots({ now: zonedTime("2026-10-17", "14:20"), settings: s30, hours, closures: [], pickup: true, specials });
+    expect(days[0]!.date).toBe("2026-10-17");
+    expect(days[0]!.slots.map((x) => x.label)).toEqual(["14h30-15h00", "15h00-15h30"]); // et pas de service du soir ce jour-là
+    expect(days[1]!.slots.at(-1)!.label).toBe("21h00-21h30"); // le lendemain : horaires habituels
+  });
+
   it("ajoute le délai de livraison de la zone", () => {
     const now = zonedTime("2026-10-17", "11:02");
     const days = computeSlots({ now, settings, hours, closures: [], extraMinutes: 30 });

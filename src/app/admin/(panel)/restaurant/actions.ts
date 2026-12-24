@@ -134,6 +134,34 @@ export async function deleteClosureAction(form: FormData) {
   done();
 }
 
+// ───────────── Horaires exceptionnels ─────────────
+
+/** Une plage d'ouverture exceptionnelle pour une date (elle remplace les horaires de la semaine ce jour-là). */
+export async function addSpecialHoursAction(_: Result, form: FormData): Promise<Result> {
+  const id = String(form.get("restaurantId"));
+  const staff = await authorize("restaurant.settings", id);
+  const date = String(form.get("date") ?? "");
+  const opens = String(form.get("opens") ?? "");
+  const closes = String(form.get("closes") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Date invalide." };
+  if (!HHMM.test(opens) || !HHMM.test(closes)) return { error: "Heures invalides." };
+  if (closes <= opens) return { error: "L'heure de fin doit être après l'heure d'ouverture." };
+  const same = await db.specialHours.findMany({ where: { restaurantId: id, date } });
+  if (same.some((h) => opens < h.closes && closes > h.opens)) return { error: "Cette plage chevauche une autre plage du même jour." };
+  const cutoff = (await readConfig()).schedule.lunchDinnerCutoff;
+  const h = await db.specialHours.create({ data: { restaurantId: id, date, opens, closes, period: opens < cutoff ? "LUNCH" : "DINNER", reason: String(form.get("reason") ?? "").slice(0, 120) } });
+  await logAction(staff, "restaurant.special_hours_add", "SpecialHours", h.id, id, { date, opens, closes });
+  return done("Horaires exceptionnels ajoutés.");
+}
+
+export async function deleteSpecialHoursAction(form: FormData) {
+  const h = await db.specialHours.findUniqueOrThrow({ where: { id: String(form.get("id")) } });
+  const staff = await authorize("restaurant.settings", h.restaurantId);
+  await db.specialHours.delete({ where: { id: h.id } });
+  await logAction(staff, "restaurant.special_hours_delete", "SpecialHours", h.id, h.restaurantId, { date: h.date, opens: h.opens, closes: h.closes });
+  done();
+}
+
 // ───────────── Zones de livraison ─────────────
 
 /** « 84160 Cadenet » ou « 84160 - Cadenet » par ligne. */

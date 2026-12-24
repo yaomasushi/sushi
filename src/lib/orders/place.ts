@@ -111,7 +111,7 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
 
   const restaurant = await db.restaurant.findFirst({
     where: { slug: input.restaurantSlug, active: true },
-    include: { openingHours: true, closures: true, zones: { include: { areas: true } }, paymentMethods: true },
+    include: { openingHours: true, closures: true, specialHours: { where: { date: { gte: localDate(now, "Europe/Paris").slice(0, 8) + "01" } } }, zones: { include: { areas: true } }, paymentMethods: true },
   });
   if (!restaurant) return fail("Restaurant introuvable.", "FORM");
   if (isPaused(restaurant, now)) return fail(restaurant.ordersPausedReason || "Les commandes sont momentanément fermées.", "PAUSED");
@@ -130,7 +130,7 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
   // Créneau : doit faire partie des créneaux proposés et ne pas être complet.
   const taken = await slotCounts(restaurant.id, now);
   const days = markDeliveryCap(computeSlots({
-    now, settings: restaurant, hours: restaurant.openingHours, closures: restaurant.closures,
+    now, settings: restaurant, hours: restaurant.openingHours, closures: restaurant.closures, specials: restaurant.specialHours,
     extraMinutes: zone?.etaMinutes ?? 0, pickup: input.mode !== "DELIVERY", taken,
   }), input.mode === "DELIVERY" ? restaurant.maxDeliveriesPerSlot : null, input.mode === "DELIVERY" && restaurant.maxDeliveriesPerSlot ? await slotCounts(restaurant.id, now, "DELIVERY") : null);
   const slot = findAvailableSlot(days, new Date(input.slotStart).toISOString());

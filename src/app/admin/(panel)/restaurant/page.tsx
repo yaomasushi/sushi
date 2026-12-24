@@ -13,7 +13,7 @@ import { appUrl } from "@/lib/seo";
 import { AutoRefresh } from "@/components/order/AutoRefresh";
 import { decryptSecret } from "@/lib/crypto";
 import {
-  addClosureAction, archiveRestaurantAction, createRestaurantAction, deleteClosureAction, deletePrinterAction, deleteRestaurantAction, deleteZoneAction,
+  addClosureAction, addSpecialHoursAction, archiveRestaurantAction, createRestaurantAction, deleteClosureAction, deleteSpecialHoursAction, deletePrinterAction, deleteRestaurantAction, deleteZoneAction,
   printerCodeAction, printerForgetAction, printerScanAction, printerUninstallAction, printerTestAction, printerUseAddressAction, restoreRestaurantAction, revokeTabletAction, rotatePrinterTokenAction,
   saveBizPrintAction, saveInfoAction, savePaymentMethodsAction, savePrinterAction, saveServicesAction, saveStripeAction, saveZoneAction, tabletCodeAction,
 } from "./actions";
@@ -50,6 +50,7 @@ export default async function RestaurantSettings({ searchParams }: { searchParam
     include: {
       openingHours: { orderBy: [{ weekday: "asc" }, { opens: "asc" }] },
       closures: { orderBy: { startDate: "asc" } },
+      specialHours: { where: { date: { gte: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10) } }, orderBy: [{ date: "asc" }, { opens: "asc" }] },
       zones: { orderBy: { sortOrder: "asc" }, include: { areas: { orderBy: [{ postalCode: "asc" }, { city: "asc" }] } } },
       paymentMethods: true,
       printers: { orderBy: { name: "asc" } },
@@ -139,6 +140,27 @@ export default async function RestaurantSettings({ searchParams }: { searchParam
           <section className="card p-5">
             <h2 className="mb-3 text-3xl">Horaires d'ouverture</h2>
             <HoursEditor restaurantId={r.id} cutoff={(await getConfig()).schedule.lunchDinnerCutoff} initial={r.openingHours.map((h) => ({ weekday: h.weekday, opens: h.opens, closes: h.closes, period: h.period }))} />
+          </section>
+          <section className="card p-5">
+            <h2 className="text-3xl">Ouvertures exceptionnelles</h2>
+            <p className="text-sm text-neutral-600">Horaires différents pour un jour précis (ouverture prolongée, jour habituellement fermé…) : ce jour-là, ils <strong>remplacent</strong> les horaires de la semaine. Pour ouvrir le midi et le soir, ajoutez deux plages à la même date. Une fermeture exceptionnelle reste prioritaire.</p>
+            <ul className="my-3 divide-y">
+              {r.specialHours.map((h) => (
+                <li key={h.id} className="flex items-center justify-between py-2">
+                  <span>Le {h.date.split("-").reverse().join("/")}, ouvert de {h.opens.replace(":", "h")} à {h.closes.replace(":", "h")}{h.reason && ` — ${h.reason}`}</span>
+                  <form action={deleteSpecialHoursAction}><input type="hidden" name="id" value={h.id} /><button className="text-sm text-red-700 underline">Supprimer</button></form>
+                </li>
+              ))}
+              {r.specialHours.length === 0 && <li className="py-2 text-neutral-500">Aucune.</li>}
+            </ul>
+            <ActionForm action={addSpecialHoursAction} className="grid gap-3 sm:grid-cols-4 sm:items-end" resetOnSuccess>
+              <input type="hidden" name="restaurantId" value={r.id} />
+              <div><label className="label" htmlFor="sh-d">Le</label><input id="sh-d" name="date" type="date" required className="input" /></div>
+              <div><label className="label" htmlFor="sh-o">Ouvert de</label><input id="sh-o" name="opens" type="time" step={900} required className="input" /></div>
+              <div><label className="label" htmlFor="sh-c">à</label><input id="sh-c" name="closes" type="time" step={900} required className="input" /></div>
+              <div><label className="label" htmlFor="sh-r">Motif</label><input id="sh-r" name="reason" placeholder="Veille de Noël" className="input" /></div>
+              <SubmitButton>Ajouter</SubmitButton>
+            </ActionForm>
           </section>
           <section className="card p-5">
             <h2 className="text-3xl">Fermetures exceptionnelles</h2>

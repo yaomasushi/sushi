@@ -197,6 +197,7 @@ model Restaurant {
 
   openingHours   OpeningHour[]
   closures       ClosurePeriod[]
+  specialHours   SpecialHours[]
   zones          DeliveryZone[]
   paymentMethods RestaurantPaymentMethod[]
   printers       Printer[]
@@ -236,6 +237,21 @@ model ClosurePeriod {
   reason       String     @default("")
 
   @@index([restaurantId, startDate])
+}
+
+/// Horaires exceptionnels d'un jour (ouverture prolongée, jour habituellement fermé…) :
+/// s'il y en a pour une date, ils remplacent les horaires de la semaine ce jour-là.
+model SpecialHours {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  date         String // AAAA-MM-JJ
+  opens        String // "HH:MM"
+  closes       String // "HH:MM"
+  period       DayPeriod
+  reason       String     @default("")
+
+  @@index([restaurantId, date])
 }
 
 model DeliveryZone {

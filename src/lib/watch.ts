@@ -4,6 +4,7 @@ import { db } from "./db";
 import { sendMail } from "./mail";
 import { pushToRestaurant } from "./push";
 import { isOpenAt } from "./slots";
+import { addDays } from "./time";
 
 /**
  * Surveillance pendant le service : prévient par e-mail quand quelque chose ne fonctionne plus
@@ -45,13 +46,14 @@ export async function runWatch(now = new Date()): Promise<{ problems: number }> 
     select: {
       id: true, name: true, timezone: true, alertEmails: true, email: true,
       openingHours: true,
+      specialHours: { where: { date: { gte: addDays(now.toISOString().slice(0, 10), -1) } } },
       closures: { where: { endDate: { gte: now.toISOString().slice(0, 10) } } },
       printers: { where: { active: true, method: { in: ["LOCAL_AGENT", "STAR_CLOUDPRNT", "EPSON_SDP"] }, lastSeenAt: { not: null } }, select: { id: true, name: true, lastSeenAt: true } },
     },
   });
   let total = 0;
   for (const r of restaurants) {
-    const open = isOpenAt(now, r.openingHours, r.closures, r.timezone);
+    const open = isOpenAt(now, r.openingHours, r.closures, r.timezone, r.specialHours);
     const problems: Problem[] = [];
     const min = config.alerts.printerMinutes;
 

@@ -29,6 +29,13 @@ export function closureLabel(c: ClosureLike): string {
   return `Fermeture exceptionnelle du ${day(c.startDate)}${st ? ` à ${hour(st)}` : ""} ${et ? `au ${day(c.endDate)} à ${hour(et)}` : `au ${day(c.endDate)} inclus`}`;
 }
 
+/** « Le 24/12, horaires exceptionnels : 10h-15h30 » (une phrase par date, plages regroupées). */
+export function specialHoursLabels(list: { date: string; opens: string; closes: string }[]): string[] {
+  const byDate = new Map<string, string[]>();
+  for (const h of list) byDate.set(h.date, [...(byDate.get(h.date) ?? []), `${hour(h.opens)}-${hour(h.closes)}`]);
+  return [...byDate].map(([d, ranges]) => `Le ${day(d)}, horaires exceptionnels : ${ranges.join(" et ")}`);
+}
+
 /** Prochaine fermeture qui commence dans les `days` jours (bandeau « pensez à précommander »). */
 export function upcomingClosure<T extends ClosureLike>(closures: T[], days = 10, now = new Date()): T | null {
   const soon = new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);

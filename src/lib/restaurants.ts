@@ -11,6 +11,7 @@ export const getPublicRestaurant = cache(async (slug: string) => {
     include: {
       openingHours: { orderBy: [{ weekday: "asc" }, { opens: "asc" }] },
       closures: { where: { endDate: { gte: new Date().toISOString().slice(0, 10) } }, orderBy: { startDate: "asc" } },
+      specialHours: { where: { date: { gte: new Date().toISOString().slice(0, 10) } }, orderBy: [{ date: "asc" }, { opens: "asc" }] },
       zones: { where: { active: true }, orderBy: { sortOrder: "asc" }, include: { areas: { orderBy: { city: "asc" } } } },
       paymentMethods: true,
     },
@@ -35,8 +36,9 @@ export const getPublicRestaurant = cache(async (slug: string) => {
     paused: isPaused(r, now),
     pausedReason: r.ordersPausedReason,
     pausedUntil: isPaused(r, now) ? r.ordersPausedUntil : null,
-    openNow: isOpenAt(now, r.openingHours, r.closures, r.timezone),
+    openNow: isOpenAt(now, r.openingHours, r.closures, r.timezone, r.specialHours),
     hours: r.openingHours.map((h) => ({ weekday: h.weekday, opens: h.opens, closes: h.closes, period: h.period })),
+    specialHours: r.specialHours.map((h) => ({ date: h.date, opens: h.opens, closes: h.closes, period: h.period, reason: h.reason })),
     closures: r.closures.map((c) => ({ startDate: c.startDate, endDate: c.endDate, startTime: c.startTime, endTime: c.endTime, reason: c.reason })),
     zones: r.zones.map((z) => ({
       id: z.id, name: z.name, active: z.active, minLunchCents: z.minLunchCents, minDinnerCents: z.minDinnerCents,

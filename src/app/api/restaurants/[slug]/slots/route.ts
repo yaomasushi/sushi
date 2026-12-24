@@ -13,7 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const zoneId = url.searchParams.get("zone");
   const r = await db.restaurant.findFirst({
     where: { slug, active: true },
-    include: { openingHours: true, closures: true, zones: { where: { active: true } } },
+    include: { openingHours: true, closures: true, specialHours: { where: { date: { gte: new Date().toISOString().slice(0, 10).replace(/\d\d$/, "01") } } }, zones: { where: { active: true } } },
   });
   if (!r) return json({ error: "Restaurant introuvable" }, 404);
   const now = new Date();
@@ -23,7 +23,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (mode === "DELIVERY" && !zone) return json({ paused: false, days: [], needZone: true });
 
   const days = markDeliveryCap(computeSlots({
-    now, settings: r, hours: r.openingHours, closures: r.closures,
+    now, settings: r, hours: r.openingHours, closures: r.closures, specials: r.specialHours,
     extraMinutes: zone?.etaMinutes ?? 0, pickup: mode !== "DELIVERY", taken: await slotCounts(r.id, now),
   }), mode === "DELIVERY" ? r.maxDeliveriesPerSlot : null, mode === "DELIVERY" && r.maxDeliveriesPerSlot ? await slotCounts(r.id, now, "DELIVERY") : null);
   const today = localDate(now, r.timezone);

@@ -2,7 +2,8 @@ import { db } from "../db";
 import { loadOrder, type FullOrder } from "../orders/load";
 import { renderEscPos } from "./escpos";
 import { COLUMNS, jobTickets, type Legal } from "./ticket";
-import { localDate, localHHMM, localWeekday, minutesOf } from "../time";
+import { rangesOn } from "../slots";
+import { addDays, localDate, localHHMM, minutesOf } from "../time";
 
 /**
  * File des tickets pour les imprimantes qui interrogent le serveur
@@ -98,14 +99,13 @@ export async function agentPollSeconds(p: { restaurantId: string; address: strin
   if ([p.testRequestedAt, p.scanRequestedAt, at(info.scannedAt), at(info.downloadedAt), at(info.lastTest?.at), at(info.uninstallRequestedAt)].some(recent)) return 3;
   // Premier passage après l'installation (réseau pas encore exploré) : réactif.
   if (!info.discovered) return 3;
-  const r = await db.restaurant.findUnique({ where: { id: p.restaurantId }, select: { timezone: true, openingHours: true } });
+  const r = await db.restaurant.findUnique({ where: { id: p.restaurantId }, select: { timezone: true, openingHours: true, specialHours: { where: { date: { gte: addDays(now.toISOString().slice(0, 10), -1) } } } } });
   // Sans imprimante choisie, rien à imprimer : passages espacés (chaque passage réveille la base de données).
   if (!p.address) return 1800;
   if (!r?.openingHours.length) return 10;
   const day = localDate(now, r.timezone);
-  const wd = localWeekday(day);
   const m = minutesOf(localHHMM(now, r.timezone));
-  const open = r.openingHours.some((h) => h.weekday === wd && m >= minutesOf(h.opens) - 60 && m <= minutesOf(h.closes) + 60);
+  const open = rangesOn(day, r.openingHours, r.specialHours).some((h) => m >= minutesOf(h.opens) - 60 && m <= minutesOf(h.closes) + 60);
   // Hors service : toutes les 30 minutes, pour que la base de données puisse se mettre en veille (quota gratuit).
   return open ? 4 : 1800;
 }

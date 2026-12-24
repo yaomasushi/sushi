@@ -23,6 +23,21 @@ export interface OpeningRange {
   period: Period;
 }
 
+/** Horaires exceptionnels d'une date : remplacent ceux de la semaine ce jour-là. */
+export interface SpecialRange {
+  date: string; // AAAA-MM-JJ
+  opens: string;
+  closes: string;
+  period: Period;
+}
+
+/** Plages d'ouverture d'une date : horaires exceptionnels s'il y en a, sinon ceux du jour de la semaine. */
+export function rangesOn(date: string, hours: OpeningRange[], specials: SpecialRange[] = []): { opens: string; closes: string; period: Period }[] {
+  const special = specials.filter((h) => h.date === date);
+  const list = special.length ? special : hours.filter((h) => h.weekday === localWeekday(date));
+  return [...list].sort((a, b) => minutesOf(a.opens) - minutesOf(b.opens));
+}
+
 export interface Closure {
   startDate: string; // AAAA-MM-JJ inclus
   endDate: string;
@@ -66,6 +81,8 @@ export interface SlotQuery {
   taken?: Map<string, number>;
   /** Retrait (ou sur place) : le client vient chercher, voir PICKUP_READY_BEFORE_END. */
   pickup?: boolean;
+  /** Horaires exceptionnels (remplacent ceux de la semaine à leur date). */
+  specials?: SpecialRange[];
 }
 
 /** En retrait, la commande doit être prête au moins ce nombre de minutes avant la fin du créneau. */
@@ -110,10 +127,7 @@ export function computeSlots(q: SlotQuery): SlotDay[] {
   for (let i = 0; i <= settings.maxDaysAhead; i++) {
     const date = addDays(today, i);
     if (isClosedOn(date, closures)) continue;
-    const weekday = localWeekday(date);
-    const ranges = hours
-      .filter((h) => h.weekday === weekday)
-      .sort((a, b) => minutesOf(a.opens) - minutesOf(b.opens));
+    const ranges = rangesOn(date, hours, q.specials);
     const slots: Slot[] = [];
     for (const r of ranges) {
       const first = minutesOf(r.opens) + settings.prepMinutes;
@@ -142,14 +156,12 @@ export function findAvailableSlot(days: SlotDay[], startIso: string): Slot | nul
 }
 
 /** Ouvert en ce moment (pour l'affichage « Ouvert / Fermé »). */
-export function isOpenAt(now: Date, hours: OpeningRange[], closures: Closure[], tz: string): boolean {
+export function isOpenAt(now: Date, hours: OpeningRange[], closures: Closure[], tz: string, specials: SpecialRange[] = []): boolean {
   const date = localDate(now, tz);
   if (isClosedOn(date, closures)) return false;
   const nowMin = minutesOf(localHHMM(now, tz));
   if (isClosedDuring(date, nowMin, nowMin + 1, closures)) return false;
-  const wd = localWeekday(date);
-  return hours.some((h) => {
-    if (h.weekday !== wd) return false;
+  return rangesOn(date, hours, specials).some((h) => {
     const t = now.getTime();
     return zonedTime(date, h.opens, tz).getTime() <= t && t < zonedTime(date, h.closes, tz).getTime();
   });
