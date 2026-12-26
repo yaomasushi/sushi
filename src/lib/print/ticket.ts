@@ -52,6 +52,12 @@ export function buildTicket(o: FullOrder, copyLabel?: string): Ticket {
   } else {
     L.push({ kind: "text", text: o.customerName, bold: true });
     L.push({ kind: "text", text: `Tél : ${o.customerPhone}`, bold: true });
+    // Adresse postale du client (demandée aussi pour le retrait et sur place).
+    if (o.addressStreet) {
+      L.push({ kind: "text", text: o.addressStreet });
+      if (o.addressExtra) L.push({ kind: "text", text: o.addressExtra });
+      L.push({ kind: "text", text: `${o.postalCode} ${o.city.toUpperCase()}` });
+    }
   }
   L.push({ kind: "rule" });
   for (const l of o.lines) {

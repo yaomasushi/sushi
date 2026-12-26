@@ -119,10 +119,11 @@ export async function placeOrder(raw: unknown, ctx: { ip: string; customerId?: s
   const modeEnabled = { PICKUP: restaurant.pickupEnabled, DELIVERY: restaurant.deliveryEnabled, DINE_IN: restaurant.dineInEnabled }[input.mode];
   if (!modeEnabled) return fail("Ce mode de commande n'est pas proposé.", "FORM");
 
+  // Adresse postale obligatoire dans tous les cas (retrait et sur place compris) : imprimée sur le ticket.
+  if (!input.address) return fail(input.mode === "DELIVERY" ? "Adresse de livraison requise." : "Adresse postale requise.", "FORM");
   // Zone de livraison (vérifiée sur le couple code postal + commune).
   let zone = null;
   if (input.mode === "DELIVERY") {
-    if (!input.address) return fail("Adresse de livraison requise.", "FORM");
     zone = findZone(restaurant.zones, input.address.postalCode, input.address.city);
     if (!zone) return fail(`Nous ne livrons pas encore ${input.address.city} (${input.address.postalCode}).`, "NO_ZONE");
   }

@@ -53,6 +53,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${order.addressStreet}, ${order.postalCode} ${order.city}`)}`}>Ouvrir l'itinéraire</a>
               </div>
             )}
+            {order.mode !== "DELIVERY" && order.addressStreet && (
+              <p className="mt-3 text-sm text-neutral-700">Adresse : {order.addressStreet}{order.addressExtra && `, ${order.addressExtra}`}, {order.postalCode} {order.city}</p>
+            )}
             {order.notes && <p className="mt-3 rounded-xl bg-amber-100 p-3 font-semibold">📝 {order.notes}</p>}
           </section>
 

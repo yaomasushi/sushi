@@ -150,7 +150,8 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
     const local: string[] = [];
     if (extrasMissing) local.push(t("checkout.errExtras"));
     if (!slot) local.push(t("checkout.errSlot"));
-    if (mode === "DELIVERY" && !zone) local.push(t("checkout.errZone"));
+    if (address.street.trim().length < 3 || !cpOk || !address.city.trim()) local.push(t("checkout.errAddress"));
+    else if (mode === "DELIVERY" && !zone) local.push(t("checkout.errZone"));
     if (!paymentMethod) local.push(t("checkout.errPayment"));
     if (preview?.containsAlcohol && !ageConfirmed) local.push(t("checkout.errAge"));
     if (!acceptTerms) local.push(t("checkout.errTerms"));
@@ -168,7 +169,7 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         restaurantSlug: restaurant.slug, mode, slotStart: slot!.start, lines, customer,
-        address: mode === "DELIVERY" ? address : null, notes, paymentMethod, paymentMethods: offline,
+        address: mode === "DELIVERY" ? address : { ...address, notes: "" }, notes, paymentMethod, paymentMethods: offline,
         promoCode: promoCode || undefined, rewardId: (preview?.rewardApplied && rewardId) || undefined, ageConfirmed, acceptTerms, saveAddress,
         extrasDeclined: extrasDeclined && extrasInCart === 0,
       }),
@@ -253,8 +254,9 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
           </div>
           {mode !== "DELIVERY" && <p className="mt-3 text-sm text-neutral-700">{t("checkout.atRestaurant", { address: `${restaurant.street}, ${restaurant.postalCode} ${restaurant.city}` })}</p>}
 
-          {mode === "DELIVERY" && (
+          {(
             <div className="mt-4 grid gap-3">
+              {mode !== "DELIVERY" && <p className="text-sm font-semibold text-neutral-800">{t("checkout.addressAlways")}</p>}
               {account && account.addresses.length > 1 && (
                 <div>
                   <label className="label" htmlFor="saved">{t("checkout.savedAddresses")}</label>
@@ -264,7 +266,7 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
                 </div>
               )}
               <AddressField label={t("checkout.street")} placeholder={t("checkout.streetPlaceholder")} value={address.street}
-                search={(q) => (country === "FR" ? searchAddress(q, servedPostalCodes) : Promise.resolve([]))}
+                search={(q) => (country === "FR" ? searchAddress(q, mode === "DELIVERY" ? servedPostalCodes : []) : Promise.resolve([]))}
                 onChange={(street) => setAddress((a) => ({ ...a, street }))}
                 onPick={(s) => setAddress((a) => ({ ...a, street: s.street, postalCode: s.postalCode, city: s.city }))} />
               <div className="grid grid-cols-[140px_1fr] gap-3">
@@ -275,7 +277,7 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
                 </div>
                 <div>
                   <label className="label" htmlFor="city">{t("checkout.city")}</label>
-                  {cities.length > 0 ? (
+                  {mode === "DELIVERY" && cities.length > 0 ? (
                     <select id="city" className="input" value={cities.find((c) => c.toLowerCase() === address.city.toLowerCase()) ?? ""}
                       onChange={(e) => setAddress((a) => ({ ...a, city: e.target.value }))}>
                       <option value="">{t("checkout.chooseCity")}</option>
@@ -286,8 +288,8 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
                   )}
                 </div>
               </div>
-              {restaurant.phones[0] && <p className="text-sm text-neutral-600">{t("checkout.cityMissing", { phone: restaurant.phones[0] })}</p>}
-              {cpOk && address.city && !zone && (
+              {mode === "DELIVERY" && restaurant.phones[0] && <p className="text-sm text-neutral-600">{t("checkout.cityMissing", { phone: restaurant.phones[0] })}</p>}
+              {mode === "DELIVERY" && cpOk && address.city && !zone && (
                 <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">
                   {t("checkout.notDelivered", { city: address.city })} <Link href="/livraison" className="underline">{t("checkout.seeTowns")}</Link> {t("checkout.orPickup")}
                 </p>
@@ -297,10 +299,12 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
                 <label className="label" htmlFor="extra">{t("checkout.extra")}</label>
                 <input id="extra" className="input" value={address.extra} onChange={(e) => setAddress((a) => ({ ...a, extra: e.target.value }))} />
               </div>
-              <div>
-                <label className="label" htmlFor="dnotes">{t("checkout.driverNotes")}</label>
-                <input id="dnotes" className="input" value={address.notes} onChange={(e) => setAddress((a) => ({ ...a, notes: e.target.value }))} />
-              </div>
+              {mode === "DELIVERY" && (
+                <div>
+                  <label className="label" htmlFor="dnotes">{t("checkout.driverNotes")}</label>
+                  <input id="dnotes" className="input" value={address.notes} onChange={(e) => setAddress((a) => ({ ...a, notes: e.target.value }))} />
+                </div>
+              )}
               {account && (
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />
