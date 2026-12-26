@@ -71,7 +71,8 @@ async function main() {
         method: "POST", headers: { "Content-Type": "application/json", Origin: B },
         body: JSON.stringify({
           restaurantSlug: restaurant.slug, mode: "PICKUP", slotStart: slot!.start, lines: [{ productId: product.id, quantity: 3 }],
-          customer: { firstName: "Test", lastName: "Smoke", phone: "0600000000", email: "smoke@example.com" }, paymentMethod: "CASH", acceptTerms: true,
+          customer: { firstName: "Test", lastName: "Smoke", phone: "0600000000", email: "smoke@example.com" },
+          address: { street: "1 rue du Test", postalCode: "84160", city: "Cucuron" }, paymentMethod: "CASH", acceptTerms: true,
         }),
       });
       return (await r.json()) as { ok: boolean; orderId: string; errors?: { message: string }[] };
