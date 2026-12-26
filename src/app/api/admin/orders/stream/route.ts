@@ -12,6 +12,9 @@ export const maxDuration = 300;
  * Le navigateur se reconnecte automatiquement en cas de coupure.
  */
 export async function GET(req: Request) {
+  // Désactivé sur l'hébergement serverless (un flux ouvert garde une fonction allumée en continu) :
+  // les écrans interrogent /api/admin/orders?check=… à la place. 204 = le navigateur ne se reconnecte pas.
+  if (process.env.ORDERS_SSE !== "1") return new Response(null, { status: 204 });
   const staff = await getStaff();
   const restaurantId = new URL(req.url).searchParams.get("restaurant") ?? "";
   if (!staff || staff.sessionPending2fa || !can(staff.actor, "orders.view", restaurantId)) {

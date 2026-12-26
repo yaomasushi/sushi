@@ -4,23 +4,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardOrder } from "@/lib/orders/board";
 
 /**
- * Commandes en direct : flux SSE + rechargement de la liste à chaque événement.
- * Repli : rechargement toutes les 30 s si le flux est coupé (réseau du restaurant).
+ * Commandes en direct par interrogation légère (pas de connexion permanente : sur l'hébergement
+ * serverless, un flux ouvert garde une fonction allumée en continu et épuise le quota).
+ * Le serveur répond « rien de neuf » sans recharger la liste et indique le rythme : 10 s en service,
+ * 2 min hors service ; onglet masqué : 30 s minimum. Liste complète rechargée au moins toutes les 2 min.
  */
 export function useLiveOrders(restaurantId: string, opts: { done?: number; onNew?: (o: BoardOrder) => void } = {}) {
   const [orders, setOrders] = useState<BoardOrder[] | null>(null);
   const [connected, setConnected] = useState(false);
   const known = useRef<Set<string> | null>(null);
+  const stampRef = useRef<string | null>(null);
+  const fullAt = useRef(0);
+  const wait = useRef(10);
   const onNew = useRef(opts.onNew);
   onNew.current = opts.onNew;
 
-  const reload = useCallback(async () => {
-    const res = await fetch(`/api/admin/orders?restaurant=${restaurantId}&done=${opts.done ?? 0}`, { cache: "no-store" });
+  const fetchOrders = useCallback(async (force: boolean) => {
+    const check = !force && stampRef.current && Date.now() - fullAt.current < 120_000 ? `&check=${encodeURIComponent(stampRef.current)}` : "";
+    const res = await fetch(`/api/admin/orders?restaurant=${restaurantId}&done=${opts.done ?? 0}${check}`, { cache: "no-store" });
     if (res.status === 401) {
       window.location.href = "/admin/connexion";
       return;
     }
-    const data = (await res.json()) as { orders: BoardOrder[] };
+    if (!res.ok) throw new Error(String(res.status));
+    const data = (await res.json()) as { orders?: BoardOrder[]; changed?: boolean; stamp?: string; wait?: number };
+    if (typeof data.wait === "number") wait.current = data.wait;
+    if (data.stamp) stampRef.current = data.stamp;
+    setConnected(true);
+    if (!data.orders) return;
+    fullAt.current = Date.now();
     // Nouvelle commande = jamais vue sur cet écran, « Nouvelle » ou acceptée automatiquement (« En préparation » compris).
     if (known.current) {
       for (const o of data.orders) if (["NEW", "ACCEPTED", "PREPARING"].includes(o.status) && !known.current.has(o.id)) onNew.current?.(o);
@@ -29,33 +41,35 @@ export function useLiveOrders(restaurantId: string, opts: { done?: number; onNew
     setOrders(data.orders);
   }, [restaurantId, opts.done]);
 
+  const reload = useCallback(() => fetchOrders(true), [fetchOrders]);
+
   useEffect(() => {
-    reload().catch(() => {});
-    let es: EventSource | null = null;
-    let retry: ReturnType<typeof setTimeout>;
-    const connect = () => {
-      es = new EventSource(`/api/admin/orders/stream?restaurant=${restaurantId}`);
-      es.addEventListener("hello", () => setConnected(true));
-      es.addEventListener("order", () => reload().catch(() => {}));
-      es.onerror = () => {
-        setConnected(false);
-        es?.close();
-        retry = setTimeout(connect, 5000);
-      };
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    let busy = false;
+    const tick = async (force: boolean) => {
+      if (busy) return;
+      busy = true;
+      try { await fetchOrders(force); } catch { setConnected(false); } finally { busy = false; }
+      if (stopped) return;
+      clearTimeout(timer);
+      const s = document.hidden ? Math.max(30, wait.current) : wait.current;
+      timer = setTimeout(() => tick(false), s * 1000);
     };
-    connect();
-    // Filet de sécurité si le flux temps réel est coupé (hébergement serverless, proxy…) :
-    // seulement quand le flux est coupé et l'écran visible (chaque rechargement interroge la base).
-    const poll = setInterval(() => {
-      if (document.hidden || es?.readyState === EventSource.OPEN) return;
-      reload().catch(() => {});
-    }, Number(process.env.NEXT_PUBLIC_ORDERS_POLL_SECONDS ?? 30) * 1000);
+    void tick(true);
+    // Retour sur l'onglet : vérification immédiate.
+    const onVisible = () => {
+      if (document.hidden) return;
+      clearTimeout(timer);
+      void tick(false);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      es?.close();
-      clearTimeout(retry);
-      clearInterval(poll);
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [restaurantId, reload]);
+  }, [fetchOrders]);
 
   return { orders, connected, reload };
 }

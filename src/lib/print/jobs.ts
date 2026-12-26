@@ -99,14 +99,22 @@ export async function agentPollSeconds(p: { restaurantId: string; address: strin
   if ([p.testRequestedAt, p.scanRequestedAt, at(info.scannedAt), at(info.downloadedAt), at(info.lastTest?.at), at(info.uninstallRequestedAt)].some(recent)) return 3;
   // Premier passage après l'installation (réseau pas encore exploré) : réactif.
   if (!info.discovered) return 3;
-  const r = await db.restaurant.findUnique({ where: { id: p.restaurantId }, select: { timezone: true, openingHours: true, specialHours: { where: { date: { gte: addDays(now.toISOString().slice(0, 10), -1) } } } } });
   // Sans imprimante choisie, rien à imprimer : passages espacés (chaque passage réveille la base de données).
   if (!p.address) return 1800;
-  if (!r?.openingHours.length) return 10;
-  const day = localDate(now, r.timezone);
-  const m = minutesOf(localHHMM(now, r.timezone));
-  const open = rangesOn(day, r.openingHours, r.specialHours).some((h) => m >= minutesOf(h.opens) - 60 && m <= minutesOf(h.closes) + 60);
+  const open = await inService(p.restaurantId, now);
   // Hors service : toutes les 30 minutes, pour que la base de données puisse se mettre en veille (quota gratuit).
   // En service : toutes les 8 s (quota de calcul de l'hébergement : chaque passage réveille une fonction).
   return open ? 8 : 1800;
+}
+
+/**
+ * Le restaurant est-il « en service » (de 1 h avant l'ouverture à 1 h après la fermeture) ?
+ * Sert à espacer les interrogations hors service (quota d'hébergement et veille de la base).
+ */
+export async function inService(restaurantId: string, now = new Date()): Promise<boolean> {
+  const r = await db.restaurant.findUnique({ where: { id: restaurantId }, select: { timezone: true, openingHours: true, specialHours: { where: { date: { gte: addDays(now.toISOString().slice(0, 10), -1) } } } } });
+  if (!r?.openingHours.length) return true;
+  const day = localDate(now, r.timezone);
+  const m = minutesOf(localHHMM(now, r.timezone));
+  return rangesOn(day, r.openingHours, r.specialHours).some((h) => m >= minutesOf(h.opens) - 60 && m <= minutesOf(h.closes) + 60);
 }
