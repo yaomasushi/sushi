@@ -62,6 +62,8 @@ export const ConfigSchema = z.object({
     deliveryCopies: z.number().int().min(1).max(3).default(2),
     /** Répétition de la sonnerie tant qu'une commande reste « Nouvelle » (secondes, 0 = jamais). */
     chimeRepeatSeconds: z.number().int().min(0).max(600).default(20),
+    /** Borne de commande en simulation : parcours complet et ticket affiché à l'écran, rien n'est transmis à la caisse. */
+    kioskSimulate: z.boolean().default(true),
   }).prefault({}),
   site: z.object({
     seoTitle: z.string().max(70).default("Yaoma Sushi — Restaurant japonais à Cucuron"),

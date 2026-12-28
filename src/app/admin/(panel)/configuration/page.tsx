@@ -128,6 +128,7 @@ export default async function ConfigurationPage() {
             <p className="mt-1 text-xs text-neutral-600">Sert aux minimums midi / soir et aux plats « midi uniquement ».</p></div>
           <div><label className="label" htmlFor="dc">Exemplaires minimum pour une livraison</label><input id="dc" name="deliveryCopies" type="number" min={1} max={3} defaultValue={c.printing.deliveryCopies} className="input" /></div>
           <div><label className="label" htmlFor="ch">Répéter la sonnerie toutes les (secondes, 0 = jamais)</label><input id="ch" name="chimeRepeatSeconds" type="number" min={0} max={600} defaultValue={c.printing.chimeRepeatSeconds} className="input" /></div>
+          <Check name="kioskSimulate" label="Borne de commande en simulation (ticket affiché à l'écran, rien n'arrive en caisse)" on={c.printing.kioskSimulate} />
         </Section>
 
         <Section title="Site public" hint="Référencement Google, pied de page, annonce et réseaux sociaux.">

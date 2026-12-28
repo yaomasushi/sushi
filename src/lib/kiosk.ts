@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db, type Tx } from "./db";
 import { previewSale } from "./pos";
+import { kioskTicket, type Ticket } from "./print/ticket";
 import { addDays, localDate, zonedTime } from "./time";
 
 /**
@@ -88,4 +89,25 @@ export async function markKioskCartPaid(tx: Tx, cartId: string, restaurantId: st
 export async function cancelKioskCart(cartId: string, restaurantId: string) {
   const r = await db.kioskCart.updateMany({ where: { id: cartId, restaurantId, status: "OPEN" }, data: { status: "CANCELLED", closedAt: new Date() } });
   return r.count > 0;
+}
+
+/**
+ * Simulation (borne en essai) : mêmes contrôles et mêmes prix qu'une vraie commande, ticket construit,
+ * mais rien n'est enregistré : aucun numéro consommé, rien n'apparaît en caisse.
+ */
+export async function simulateKioskOrder(raw: unknown, now = new Date()):
+  Promise<{ ok: true; simulated: true; number: null; totalCents: number; ticket: Ticket } | { ok: false; message: string }> {
+  const parsed = KioskInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Commande incomplète." };
+  const input = parsed.data;
+  const restaurant = await db.restaurant.findUnique({ where: { id: input.restaurantId }, select: { name: true, archivedAt: true, dineInEnabled: true, pickupEnabled: true } });
+  if (!restaurant || restaurant.archivedAt) return { ok: false, message: "Restaurant introuvable." };
+  if (input.mode === "DINE_IN" ? !restaurant.dineInEnabled : !restaurant.pickupEnabled) return { ok: false, message: "Ce mode n'est pas proposé." };
+  const priced = await previewSale({ restaurantId: input.restaurantId, mode: input.mode, lines: input.lines }, now);
+  if (!priced.ok) return { ok: false, message: priced.message };
+  const ticket = kioskTicket({
+    restaurant: restaurant.name, number: null, mode: input.mode, at: now, simulated: true,
+    lines: priced.lines, extrasDiscountCents: priced.extrasDiscountCents, totalCents: priced.totalCents,
+  });
+  return { ok: true, simulated: true, number: null, totalCents: priced.totalCents, ticket };
 }

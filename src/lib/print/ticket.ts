@@ -313,3 +313,34 @@ export function jobTickets(o: FullOrder, kind: string, copies: number, legal: Le
   const labels = copies > 1 ? ["CUISINE", o.mode === "DELIVERY" ? "LIVREUR" : "COMPTOIR", "CLIENT"].slice(0, copies) : [undefined];
   return labels.map((l) => buildTicket(o, l));
 }
+
+/**
+ * Ticket de la borne de commande (imprimante de la borne) : numéro en très gros,
+ * détail de la commande et « À payer au comptoir ». Ce n'est pas un ticket de caisse.
+ */
+export function kioskTicket(k: {
+  restaurant: string; number: number | null; mode: "DINE_IN" | "PICKUP"; at: Date; simulated?: boolean;
+  lines: { quantity: number; name: string; variantLabel?: string | null; options: string[]; totalCents: number }[];
+  extrasDiscountCents: number; totalCents: number;
+}): Ticket {
+  const L: TicketLine[] = [];
+  L.push({ kind: "center", text: k.restaurant });
+  if (k.simulated) L.push({ kind: "big", text: "*** SIMULATION ***" });
+  L.push({ kind: "title", text: `N° ${k.number ?? "TEST"}` });
+  L.push({ kind: "big", text: MODE_LABELS[k.mode].toUpperCase() });
+  L.push({ kind: "center", text: new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(k.at) });
+  L.push({ kind: "rule" });
+  for (const l of k.lines) {
+    L.push({ kind: "item", qty: l.quantity, name: l.variantLabel ? `${l.name} (${l.variantLabel})` : l.name, price: euros(l.totalCents), details: l.options });
+  }
+  L.push({ kind: "rule" });
+  if (k.extrasDiscountCents) L.push({ kind: "pair", left: "Condiments offerts", right: `-${euros(k.extrasDiscountCents)}` });
+  L.push({ kind: "pair", left: "TOTAL", right: euros(k.totalCents), bold: true });
+  L.push({ kind: "rule" });
+  L.push({ kind: "big", text: "À PAYER AU COMPTOIR" });
+  L.push({ kind: "center", text: "Présentez ce ticket à la caisse." });
+  L.push({ kind: "center", text: "Ce ticket n'est pas une facture." });
+  if (k.simulated) L.push({ kind: "center", text: "Commande non transmise (simulation)." });
+  L.push({ kind: "feed" });
+  return { lines: L };
+}

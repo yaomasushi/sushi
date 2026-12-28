@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { kioskPreviewAction, kioskSubmitAction } from "@/app/admin/(print)/borne/actions";
 import type { PosProduct } from "@/components/admin/PosScreen";
+import type { Ticket, TicketLine } from "@/lib/print/ticket";
 
 /**
  * Borne de commande en libre-service : grandes photos, quelques touches, un numéro à la fin.
@@ -20,7 +21,7 @@ const IDLE_MS = 90_000; // sans toucher l'écran : « Vous êtes toujours là ? 
 const CONFIRM_S = 20; // puis retour à l'accueil
 const DONE_S = 30; // écran du numéro
 
-export function KioskScreen(props: { restaurantId: string; brand: string; categories: Category[]; products: Product[]; modes: { dineIn: boolean; pickup: boolean } }) {
+export function KioskScreen(props: { restaurantId: string; brand: string; categories: Category[]; products: Product[]; modes: { dineIn: boolean; pickup: boolean }; simulate?: boolean }) {
   const { restaurantId, products } = props;
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const extrasCats = props.categories.filter((c) => c.kind === "EXTRAS");
@@ -36,7 +37,7 @@ export function KioskScreen(props: { restaurantId: string; brand: string; catego
   const [preview, setPreview] = useState<{ totalCents: number; extrasDiscountCents: number; error?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ number: number; totalCents: number } | null>(null);
+  const [done, setDone] = useState<{ number: number | null; totalCents: number; ticket: Ticket | null; simulated: boolean } | null>(null);
   const [idle, setIdle] = useState<number | null>(null);
   const lastTouch = useRef(Date.now());
 
@@ -100,7 +101,7 @@ export function KioskScreen(props: { restaurantId: string; brand: string; catego
     const r = await kioskSubmitAction({ ...payload(), extrasDeclined: noExtras && !hasExtras }).catch(() => ({ ok: false as const, message: "Connexion perdue, réessayez." }));
     setSending(false);
     if (!r.ok) { setError(r.message); return; }
-    setDone({ number: r.number, totalCents: r.totalCents });
+    setDone({ number: r.number, totalCents: r.totalCents, ticket: r.ticket, simulated: r.simulated });
     setStep("done");
     lastTouch.current = Date.now();
   };
@@ -131,11 +132,23 @@ export function KioskScreen(props: { restaurantId: string; brand: string; catego
           )}
         </div>
         <p className="animate-pulse text-xl text-white/60">Touchez pour commencer</p>
+        {props.simulate && <p className="rounded-full bg-amber-400 px-6 py-2 text-lg font-extrabold text-ink">MODE SIMULATION : les commandes ne sont pas transmises à la caisse</p>}
       </main>
     );
   }
 
   // ───────── Numéro de commande ─────────
+  if (step === "done" && done?.simulated) {
+    return (
+      <main className="flex h-dvh select-none flex-col items-center gap-5 overflow-y-auto bg-ink px-6 py-8 text-center text-white">
+        <p className="rounded-full bg-amber-400 px-6 py-2 text-xl font-extrabold text-ink">SIMULATION : commande non transmise à la caisse</p>
+        <p className="text-2xl text-white/80">Voici le ticket que la borne imprimera :</p>
+        {done.ticket && <TicketPaper ticket={done.ticket} />}
+        <button type="button" onClick={reset} className="rounded-2xl bg-white/10 px-10 py-5 text-2xl font-bold">Terminer</button>
+      </main>
+    );
+  }
+
   if (step === "done" && done) {
     return (
       <main className="flex h-dvh select-none flex-col items-center justify-center gap-6 bg-ink px-6 text-center text-white" onClick={reset}>
@@ -341,6 +354,32 @@ function Picker({ product: p, onClose, onAdd }: { product: Product; onClose: () 
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Aperçu du ticket de la borne (même contenu que l'impression), façon rouleau thermique 80 mm. */
+function TicketPaper({ ticket }: { ticket: Ticket }) {
+  const row = (l: TicketLine, i: number) => {
+    switch (l.kind) {
+      case "title": return <p key={i} className="text-center text-6xl font-black">{l.text}</p>;
+      case "big": return <p key={i} className="text-center text-2xl font-extrabold">{l.text}</p>;
+      case "center": return <p key={i} className="text-center">{l.text}</p>;
+      case "text": return <p key={i} className={l.bold ? "font-bold" : ""}>{l.text}</p>;
+      case "item": return (
+        <div key={i}>
+          <p className="flex justify-between gap-3 font-bold"><span>{l.qty} × {l.name}</span><span className="shrink-0">{l.price}</span></p>
+          {l.details.map((d, j) => <p key={j} className="pl-5 text-sm">· {d}</p>)}
+        </div>
+      );
+      case "pair": return <p key={i} className={`flex justify-between gap-3 ${l.bold ? "text-xl font-black" : ""}`}><span>{l.left}</span><span>{l.right}</span></p>;
+      case "rule": return <hr key={i} className="my-1 border-dashed border-neutral-400" />;
+      case "feed": return <div key={i} className="h-3" />;
+    }
+  };
+  return (
+    <div className="w-full max-w-sm space-y-1 rounded-sm bg-white px-5 py-6 text-left font-mono text-base text-black shadow-2xl">
+      {ticket.lines.map(row)}
     </div>
   );
 }

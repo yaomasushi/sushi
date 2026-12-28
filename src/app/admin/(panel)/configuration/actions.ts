@@ -76,7 +76,7 @@ export async function saveConfigAction(_: Result, form: FormData): Promise<Resul
       newOrderMinutes: int(form, "alertNewOrderMinutes"),
     },
     schedule: { lunchDinnerCutoff: str(form, "lunchDinnerCutoff") },
-    printing: { deliveryCopies: int(form, "deliveryCopies"), chimeRepeatSeconds: int(form, "chimeRepeatSeconds") },
+    printing: { deliveryCopies: int(form, "deliveryCopies"), chimeRepeatSeconds: int(form, "chimeRepeatSeconds"), kioskSimulate: bool(form, "kioskSimulate") },
     site: {
       ...current.site,
       seoTitle: str(form, "seoTitle"),

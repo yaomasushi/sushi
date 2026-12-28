@@ -118,7 +118,8 @@ export async function previewSale(raw: unknown, now = new Date()) {
   if (blocking.length) return { ok: false as const, message: blocking[0]!.message };
   return {
     ok: true as const, subtotalCents: cart.subtotalCents, discountCents: cart.discountCents, extrasDiscountCents: cart.extrasDiscountCents,
-    totalCents: cart.totalCents, lines: cart.lines.map((l) => ({ productId: l.productId, totalCents: l.totalCents })),
+    totalCents: cart.totalCents,
+    lines: cart.lines.map((l) => ({ productId: l.productId, totalCents: l.totalCents, quantity: l.quantity, name: l.name, variantLabel: l.variantLabel, options: l.options.map((o) => o.name) })),
   };
 }
 

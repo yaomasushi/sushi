@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { KioskScreen } from "@/components/kiosk/KioskScreen";
 import type { PosProduct } from "@/components/admin/PosScreen";
 import { adminRestaurant } from "@/lib/admin";
+import { readConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { loadMenu } from "@/lib/menu";
 import { getSiteSettings } from "@/lib/restaurants";
@@ -35,6 +36,7 @@ export default async function KioskPage() {
       categories={categories}
       products={products}
       modes={{ dineIn: restaurant.dineInEnabled, pickup: restaurant.pickupEnabled }}
+      simulate={(await readConfig()).printing.kioskSimulate}
     />
   );
 }
