@@ -74,7 +74,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh bg-neutral-100 lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="hidden bg-ink p-4 lg:block">
-        <div className="sticky top-4">
+        {/* Menu fixe avec son propre défilement : tous les boutons restent accessibles sans descendre la page. */}
+        <div className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain pr-1 [scrollbar-color:rgba(255,255,255,.25)_transparent] [scrollbar-width:thin]">
           <Link href="/admin" className="mb-6 block"><Logo name={brand} className="text-white" /></Link>
           {switcher}
           {nav}
