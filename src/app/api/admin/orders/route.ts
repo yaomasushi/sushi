@@ -25,7 +25,8 @@ export async function GET(req: Request) {
   const done = Math.min(240, Number(url.searchParams.get("done") ?? 0) || 0);
   await autoCompleteOrders().catch(() => 0);
   const [s, open] = await Promise.all([stamp(restaurantId), inService(restaurantId)]);
-  const wait = open ? 10 : 120;
+  // Hors service : 10 min, pour que la base de données se mette en veille (elle s'endort après 5 min sans requête).
+  const wait = open ? 10 : 600;
   if (url.searchParams.get("check") === s) return json({ changed: false, stamp: s, wait });
   return json({ orders: await boardOrders(restaurantId, { includeDoneMinutes: done }), at: new Date().toISOString(), stamp: s, wait });
 }

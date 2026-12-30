@@ -7,7 +7,7 @@ import type { BoardOrder } from "@/lib/orders/board";
  * Commandes en direct par interrogation légère (pas de connexion permanente : sur l'hébergement
  * serverless, un flux ouvert garde une fonction allumée en continu et épuise le quota).
  * Le serveur répond « rien de neuf » sans recharger la liste et indique le rythme : 10 s en service,
- * 2 min hors service ; onglet masqué : 30 s minimum. Liste complète rechargée au moins toutes les 2 min.
+ * 10 min hors service ; onglet masqué : 30 s minimum. Liste complète rechargée au moins toutes les 2 min.
  */
 export function useLiveOrders(restaurantId: string, opts: { done?: number; onNew?: (o: BoardOrder) => void } = {}) {
   const [orders, setOrders] = useState<BoardOrder[] | null>(null);

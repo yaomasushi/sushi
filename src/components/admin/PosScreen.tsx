@@ -81,7 +81,7 @@ export function PosScreen(props: {
   const loadKiosk = useCallback(() => { posKioskCartsAction(restaurantId).then(setKioskCarts).catch(() => {}); }, [restaurantId]);
   useEffect(() => {
     loadKiosk();
-    const id = setInterval(() => { if (document.visibilityState === "visible") loadKiosk(); }, 10_000);
+    const id = setInterval(() => { if (document.visibilityState === "visible") loadKiosk(); }, 30_000);
     return () => clearInterval(id);
   }, [loadKiosk]);
   const [done, setDone] = useState<null | { orderId: string; number: number; dailyNumber: number; totalCents: number; changeCents: number; receipt: boolean }>(null);
