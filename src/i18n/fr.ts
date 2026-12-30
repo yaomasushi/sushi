@@ -141,6 +141,7 @@ export const fr = {
   "checkout.driverNotes": "Indications pour le livreur",
   "checkout.saveAddress": "Enregistrer cette adresse dans mon compte",
   "checkout.step2": "2. Quand ?",
+  "checkout.streetNoNumber": "Pensez à indiquer le numéro de la maison (s'il y en a un).",
   "checkout.addressAlways": "Votre adresse postale (obligatoire, même pour un retrait) :",
   "checkout.errAddress": "Indiquez votre adresse postale complète (adresse, code postal, ville).",
   "checkout.addressFirst": "Indiquez d'abord votre adresse de livraison.",

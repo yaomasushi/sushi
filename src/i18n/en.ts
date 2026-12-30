@@ -132,6 +132,7 @@ export const en: Dictionary = {
   "checkout.driverNotes": "Notes for the driver",
   "checkout.saveAddress": "Save this address to my account",
   "checkout.step2": "2. When?",
+  "checkout.streetNoNumber": "Remember to include your house number (if there is one).",
   "checkout.addressAlways": "Your postal address (required, even for pickup):",
   "checkout.errAddress": "Please enter your full postal address (street, postcode, city).",
   "checkout.addressFirst": "Please enter your delivery address first.",

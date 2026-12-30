@@ -7,6 +7,7 @@ import type { PricedCart } from "@/lib/cart";
 import { errorText, useI18n } from "@/i18n/client";
 import { euros, vatLabel } from "@/lib/money";
 import { citiesForPostalCode, findZone } from "@/lib/zones";
+import { keepHouseNumber } from "@/lib/text-utils";
 import { useCart } from "./cart-store";
 import { LoyaltyBox, type LoyaltyPreview } from "./LoyaltyBox";
 import { StripePay } from "./StripePay";
@@ -268,7 +269,10 @@ export function Checkout({ restaurant, account, options = { requireEmail: true, 
               <AddressField label={t("checkout.street")} placeholder={t("checkout.streetPlaceholder")} value={address.street}
                 search={(q) => (country === "FR" ? searchAddress(q, mode === "DELIVERY" ? servedPostalCodes : []) : Promise.resolve([]))}
                 onChange={(street) => setAddress((a) => ({ ...a, street }))}
-                onPick={(s) => setAddress((a) => ({ ...a, street: s.street, postalCode: s.postalCode, city: s.city }))} />
+                onPick={(s) => setAddress((a) => ({ ...a, street: keepHouseNumber(a.street, s.street), postalCode: s.postalCode, city: s.city }))} />
+              {address.street.trim().length >= 3 && !/\d/.test(address.street) && (
+                <p className="-mt-1 text-sm font-semibold text-amber-800">{t("checkout.streetNoNumber")}</p>
+              )}
               <div className="grid grid-cols-[140px_1fr] gap-3">
                 <div>
                   <label className="label" htmlFor="cp">{t("checkout.postalCode")}</label>
